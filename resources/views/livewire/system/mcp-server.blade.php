@@ -211,23 +211,34 @@
             
             <div class="space-y-3">
                 <div>
-                    <h4 class="text-sm font-semibold text-surface-fg-soft">SSE Endpoint (GET)</h4>
+                    <h4 class="text-sm font-semibold text-surface-fg-soft">Server URL</h4>
                     <code class="block mt-1 text-xs bg-surface-2 p-2 rounded">{{ url('/api/mcp/protocol') }}</code>
-                    <p class="text-xs text-muted mt-1">Server-Sent Events for real-time streaming</p>
+                    <p class="text-xs text-muted mt-1">
+                        Streamable HTTP over HTTPS: JSON-RPC 2.0 by POST, plain JSON responses, no Server-Sent Events.
+                        This is the URL to give an AI client.
+                    </p>
                 </div>
-                
+
                 <div>
-                    <h4 class="text-sm font-semibold text-surface-fg-soft">JSON-RPC Endpoint (POST)</h4>
-                    <code class="block mt-1 text-xs bg-surface-2 p-2 rounded">{{ url('/api/mcp/protocol') }}</code>
-                    <p class="text-xs text-muted mt-1">Standard JSON-RPC 2.0 requests</p>
-                </div>
-                
-                <div>
-                    <h4 class="text-sm font-semibold text-surface-fg-soft">Authentication</h4>
+                    <h4 class="text-sm font-semibold text-surface-fg-soft">Sign-in (OAuth)</h4>
                     <p class="text-xs text-surface-fg-soft mt-1">
-                        Bearer token authentication, using a token from
-                        <a href="{{ route('api-tokens.index') }}" class="font-semibold text-primary hover:underline">API Tokens</a>.
-                        Access is decided by the caller's team and role, not by the token's permissions:
+                        Clients that support MCP OAuth -- Claude, ChatGPT, Claude Code, VS Code and others -- need only the
+                        server URL. They register themselves, open a Mission Control sign-in and consent page in the browser,
+                        and receive a token limited to this endpoint. Each connection shows on the user's
+                        <a href="{{ route('api-tokens.index') }}" class="font-semibold text-primary hover:underline">API Tokens</a>
+                        page as "MCP OAuth: &lt;client&gt;"; deleting it there disconnects the client.
+                    </p>
+                    <p class="text-xs text-muted mt-1">
+                        Discovery: <code>{{ url('/.well-known/oauth-protected-resource/api/mcp/protocol') }}</code>
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="text-sm font-semibold text-surface-fg-soft">Sign-in (API token)</h4>
+                    <p class="text-xs text-surface-fg-soft mt-1">
+                        For scripts and clients without OAuth, send a token from
+                        <a href="{{ route('api-tokens.index') }}" class="font-semibold text-primary hover:underline">API Tokens</a>
+                        as a bearer token. Either way, access is decided by the caller's team and role, not by the token's permissions:
                     </p>
                     <code class="block mt-1 text-xs bg-surface-2 p-2 rounded">Authorization: Bearer YOUR_API_TOKEN</code>
                 </div>

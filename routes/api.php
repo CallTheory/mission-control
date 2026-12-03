@@ -4,7 +4,7 @@ use App\Http\Controllers\API\Agents\CallerHistoryController as CallerHistory;
 use App\Http\Controllers\API\Agents\InboundEmail\ForwardController as ForwardInboundEmail;
 use App\Http\Controllers\API\Agents\InboundEmail\ViewController as ViewInboundEmail;
 use App\Http\Controllers\API\Integrations\StripeFillOutController as StripeFillOut;
-use App\Http\Controllers\Api\McpSseController;
+use App\Http\Controllers\Api\McpController;
 use App\Http\Controllers\API\MeController;
 use App\Http\Controllers\API\Utilities\ApaCaseController;
 use App\Http\Controllers\API\Utilities\Base64DecodeController;
@@ -20,6 +20,8 @@ use App\Http\Controllers\API\Utilities\TextBetweenController;
 use App\Http\Controllers\API\Utilities\TitleCaseController;
 use App\Http\Controllers\API\Utilities\TransliterateAsciiController;
 use App\Http\Controllers\API\Webhooks\FaxWebhookController;
+use App\Http\Controllers\Mcp\McpOAuthController;
+use App\Http\Middleware\AuthenticateMcp;
 use App\Models\Stats\Helpers;
 use Illuminate\Support\Facades\Route;
 
@@ -105,11 +107,22 @@ if (Helpers::isSystemFeatureEnabled('api-gateway')) {
  */
 if (Helpers::isSystemFeatureEnabled('mcp-server')) {
 
-    // MCP Streamable HTTP Transport (protocol version 2025-03-26)
-    // POST: JSON-RPC requests, GET: 405 (server-initiated messages not supported)
-    Route::prefix('mcp')->middleware('auth:sanctum')->group(function () {
-        Route::match(['get', 'post'], '/protocol', [McpSseController::class, 'protocol'])
+    // MCP Streamable HTTP transport. POST: JSON-RPC; GET: 405 (no server-initiated
+    // stream). AuthenticateMcp, not auth:sanctum: an MCP client needs the 401 and its
+    // WWW-Authenticate header to discover the OAuth flow below.
+    Route::prefix('mcp')->group(function () {
+        Route::match(['get', 'post'], '/protocol', [McpController::class, 'protocol'])
+            ->middleware(AuthenticateMcp::class)
             ->name('api.mcp.protocol');
+
+        // OAuth endpoints an MCP client calls server-to-server (no session, no CSRF).
+        // The browser half -- sign-in and consent -- is in routes/web.php.
+        Route::post('/oauth/register', [McpOAuthController::class, 'register'])
+            ->middleware('throttle:10,1')
+            ->name('api.mcp.oauth.register');
+        Route::post('/oauth/token', [McpOAuthController::class, 'token'])
+            ->middleware('throttle:60,1')
+            ->name('api.mcp.oauth.token');
     });
 }
 

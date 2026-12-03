@@ -25,8 +25,8 @@
         </div>
 
         <div class="mb-4">
-            <label for="callId" class="text-sm text-surface-fg-soft mb-1 block">Call ID (for the vCon tool)</label>
-            <input type="text" id="callId" placeholder="e.g. CALL-12345" value="CALL-12345"
+            <label for="callId" class="text-sm text-surface-fg-soft mb-1 block">Call ID (for Get Call Details)</label>
+            <input type="text" id="callId" inputmode="numeric" placeholder="e.g. 1234567" value=""
                    class="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-info">
         </div>
 
@@ -38,9 +38,13 @@
                     class="px-4 py-2 bg-success text-success-fg rounded-md hover:bg-success-hover focus:outline-none focus:ring-2 focus:ring-success disabled:opacity-50">
                 List Tools
             </button>
-            <button id="getVconBtn" disabled
+            <button id="searchCallsBtn" disabled
                     class="px-4 py-2 bg-accent text-accent-fg rounded-md hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50">
-                Get vCon Record
+                Search Last Hour
+            </button>
+            <button id="callDetailsBtn" disabled
+                    class="px-4 py-2 bg-accent text-accent-fg rounded-md hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50">
+                Get Call Details
             </button>
             <button id="clearBtn" class="px-4 py-2 bg-surface-3 text-surface-fg rounded-md hover:bg-border-strong focus:outline-none focus:ring-2 focus:ring-border">
                 Clear Log
@@ -61,12 +65,13 @@
             const callIdInput = document.getElementById('callId');
             const initBtn = document.getElementById('initBtn');
             const listToolsBtn = document.getElementById('listToolsBtn');
-            const getVconBtn = document.getElementById('getVconBtn');
+            const searchCallsBtn = document.getElementById('searchCallsBtn');
+            const callDetailsBtn = document.getElementById('callDetailsBtn');
             const clearBtn = document.getElementById('clearBtn');
             const requestLog = document.getElementById('requestLog');
 
-            // Matches what App\Services\Mcp\McpServer advertises back.
-            const PROTOCOL_VERSION = '2025-03-26';
+            // One of App\Services\Mcp\McpServer::PROTOCOL_VERSIONS.
+            const PROTOCOL_VERSION = '2025-06-18';
             const ENDPOINT = '/api/mcp/protocol';
 
             let requestId = 1;
@@ -99,7 +104,8 @@
                 requestLog.scrollTop = requestLog.scrollHeight;
             }
 
-            async function send(method, params = null) {
+            // A notification has no id and gets 202 with no body back.
+            async function send(method, params = null, notification = false) {
                 const token = apiTokenInput.value.trim();
 
                 if (!token) {
@@ -107,7 +113,10 @@
                     return null;
                 }
 
-                const request = { jsonrpc: '2.0', method: method, id: requestId++ };
+                const request = { jsonrpc: '2.0', method: method };
+                if (!notification) {
+                    request.id = requestId++;
+                }
                 if (params !== null) {
                     request.params = params;
                 }
@@ -152,6 +161,11 @@
                     return null;
                 }
 
+                if (response.status === 202) {
+                    log('202 Accepted (notification, no reply).', 'info');
+                    return {};
+                }
+
                 const data = await response.json();
                 log(JSON.stringify(data, null, 2), 'response');
 
@@ -184,9 +198,10 @@
 
                     initialized = true;
                     listToolsBtn.disabled = false;
-                    getVconBtn.disabled = false;
+                    searchCallsBtn.disabled = false;
+                    callDetailsBtn.disabled = false;
 
-                    await send('initialized');
+                    await send('notifications/initialized', null, true);
                 }
             });
 
@@ -209,27 +224,50 @@
                 }
             });
 
-            getVconBtn.addEventListener('click', async () => {
+            searchCallsBtn.addEventListener('click', async () => {
+                if (!initialized) {
+                    log('Initialize first.', 'error');
+                    return;
+                }
+
+                // Naive local time; the server reads it in the switch's timezone.
+                const pad = (n) => String(n).padStart(2, '0');
+                const hourAgo = new Date(Date.now() - 3600 * 1000);
+                const start = `${hourAgo.getFullYear()}-${pad(hourAgo.getMonth() + 1)}-${pad(hourAgo.getDate())} ${pad(hourAgo.getHours())}:${pad(hourAgo.getMinutes())}:00`;
+
+                log('Searching calls from the last hour...', 'info');
+
+                const response = await send('tools/call', {
+                    name: 'search_calls',
+                    arguments: { start: start, limit: 10 },
+                });
+
+                if (response && response.result) {
+                    log(response.result.isError ? 'The tool reported an error (see response).' : 'Search complete.', response.result.isError ? 'error' : 'success');
+                }
+            });
+
+            callDetailsBtn.addEventListener('click', async () => {
                 if (!initialized) {
                     log('Initialize first.', 'error');
                     return;
                 }
 
                 const callId = callIdInput.value.trim();
-                if (!callId) {
-                    log('Enter a call ID.', 'error');
+                if (!/^\d+$/.test(callId)) {
+                    log('Enter a numeric call ID (try Search Last Hour first).', 'error');
                     return;
                 }
 
-                log(`Fetching vCon record for ${callId}...`, 'info');
+                log(`Fetching details for call ${callId}...`, 'info');
 
                 const response = await send('tools/call', {
-                    name: 'get_vcon_record',
-                    arguments: { callId: callId, includeRecording: true, includeTranscription: true },
+                    name: 'get_call_details',
+                    arguments: { isCallId: callId },
                 });
 
                 if (response && response.result) {
-                    log('vCon record retrieved.', 'success');
+                    log(response.result.isError ? 'The tool reported an error (see response).' : 'Call details retrieved.', response.result.isError ? 'error' : 'success');
                 }
             });
 

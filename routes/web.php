@@ -7,8 +7,9 @@ use App\Http\Controllers\Accounts\ClientGreetingController;
 use App\Http\Controllers\Api\WctpController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailUnsubscribeController;
-use App\Http\Controllers\PrivacyPolicyController;
+use App\Http\Controllers\Mcp\McpOAuthController;
 // use App\Http\Controllers\SAML2\SingleLogoutServiceController as SAMLLogoutController;
+use App\Http\Controllers\PrivacyPolicyController;
 use App\Http\Controllers\Profile\SsoLinkController;
 use App\Http\Controllers\RecordingController;
 use App\Http\Controllers\RedirectHomeController;
@@ -166,6 +167,28 @@ Route::get('/email-unsubscribe', EmailUnsubscribeController::class)->middleware(
 
 // WCTP Enterprise Host endpoint (public; authenticated per-request by senderID +
 // securityCode). Throttled to blunt security-code brute-forcing.
+/*
+ * MCP OAuth: discovery documents and the browser half of the sign-in flow. Gated on the
+ * same flag as /api/mcp/protocol (routes/api.php), which holds the server-to-server half.
+ */
+if (Helpers::isSystemFeatureEnabled('mcp-server')) {
+    // RFC 9728 names the document after the resource path; the bare form is for clients
+    // that look there first.
+    Route::get('/.well-known/oauth-protected-resource/{path?}', [McpOAuthController::class, 'protectedResource'])
+        ->where('path', '.*')
+        ->name('mcp.oauth.protected-resource');
+    Route::get('/.well-known/oauth-authorization-server/{path?}', [McpOAuthController::class, 'authorizationServer'])
+        ->where('path', '.*')
+        ->name('mcp.oauth.authorization-server');
+
+    Route::middleware(['auth:sanctum', 'verified'])->group(function () {
+        Route::get('/mcp/oauth/authorize', [McpOAuthController::class, 'showAuthorization'])
+            ->name('mcp.oauth.authorize');
+        Route::post('/mcp/oauth/authorize', [McpOAuthController::class, 'decideAuthorization'])
+            ->name('mcp.oauth.authorize.decide');
+    });
+}
+
 if (Helpers::isSystemFeatureEnabled('wctp-gateway')) {
     $smsProviders = array_column(SmsProvider::cases(), 'value');
 

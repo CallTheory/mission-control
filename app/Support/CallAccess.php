@@ -51,6 +51,15 @@ final class CallAccess
 
     public static function allows(?User $user, Call $call): bool
     {
+        return self::allowsRecord($user, $call->ClientNumber, $call->BillingCode, $call->agtId);
+    }
+
+    /**
+     * The same rule as allows(), for a call already read into plain values -- the MCP
+     * tools work from arrays, not Call objects, and must not fork their own copy of it.
+     */
+    public static function allowsRecord(?User $user, mixed $clientNumber, mixed $billingCode, mixed $agtId): bool
+    {
         $team = $user?->currentTeam;
 
         if ($team === null) {
@@ -60,7 +69,7 @@ final class CallAccess
         if ($team->personal_team === true) {
             // Your own calls, identified by agent id. A user with no agtId has no calls
             // of their own and so reaches nothing.
-            return $user->agtId !== null && (string) $user->agtId === (string) $call->agtId;
+            return $user->agtId !== null && $agtId !== null && (string) $user->agtId === (string) $agtId;
         }
 
         if (! $team->hasDecidedAccountScope()) {
@@ -70,8 +79,8 @@ final class CallAccess
         // Empty lists fall through to true here, which is the same reading the listing
         // queries take -- correct now that reaching this line means someone chose it.
         return Helpers::allowedAccountAccess(
-            (string) ($call->ClientNumber ?? ''),
-            (string) ($call->BillingCode ?? ''),
+            (string) ($clientNumber ?? ''),
+            (string) ($billingCode ?? ''),
             (string) ($team->allowed_accounts ?? ''),
             (string) ($team->allowed_billing ?? ''),
         );

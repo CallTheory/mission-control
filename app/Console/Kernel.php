@@ -20,6 +20,8 @@ use App\Console\Commands\PurgeBoardCheckActivity;
 use App\Console\Commands\SyncISData;
 use App\Console\Commands\VoicemailDigests\ProcessScheduledVoicemailDigests;
 use App\Console\Commands\VoicemailDigests\PurgeVoicemailDigestLogs;
+use App\Models\Mcp\OAuthAuthorizationCode;
+use App\Models\Mcp\OAuthRefreshToken;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -74,6 +76,9 @@ class Kernel extends ConsoleKernel
         // One run covers every spool source; a run per provider would alert twice.
         $schedule->command('isfax:monitor')->everyThirtyMinutes()->withoutOverlapping(30);
         $schedule->command('telescope:prune --hours=1')->hourly();
+        // Expired MCP OAuth codes and refresh tokens. Expired access tokens are Sanctum
+        // rows, which each refresh deletes as it replaces them.
+        $schedule->command('model:prune', ['--model' => [OAuthAuthorizationCode::class, OAuthRefreshToken::class]])->daily();
         // Daily, not half-hourly: this only feeds the MergeComm web trigger catalogue, and
         // inbound email rules that name an account never read it. System -> Tools runs it on
         // demand. withoutOverlapping takes an explicit expiry because the bare form holds

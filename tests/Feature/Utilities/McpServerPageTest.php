@@ -75,11 +75,13 @@ class McpServerPageTest extends TestCase
 
     public function test_it_announces_the_protocol_version_the_server_serves(): void
     {
-        // App\Services\Mcp\McpServer replies with 2025-03-26; the old tester sent
-        // 2024-11-05 on initialize, which disagreed with its own server.
-        $this->renderedTester()
-            ->assertSee('2025-03-26')
-            ->assertDontSee('2024-11-05');
+        // The old tester sent 2024-11-05 on initialize, which its own server never
+        // supported. Whatever it sends now must be one the server accepts.
+        $html = (string) $this->renderedTester()->assertDontSee('2024-11-05')->html();
+
+        $this->assertMatchesRegularExpression("/const PROTOCOL_VERSION = '([0-9-]+)'/", $html);
+        preg_match("/const PROTOCOL_VERSION = '([0-9-]+)'/", $html, $m);
+        $this->assertContains($m[1], \App\Services\Mcp\McpServer::PROTOCOL_VERSIONS);
     }
 
     public function test_it_points_at_where_tokens_are_actually_created(): void
