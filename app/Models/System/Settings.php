@@ -130,4 +130,54 @@ class Settings extends Model
         'observability_tracing_sample_rate' => 'float',
         'azure_tokens_alert_enabled' => 'boolean',
     ];
+
+    /**
+     * Tool names allowed through MCP, or null when the allow-list has never been set,
+     * which allows every tool. Once System > MCP Server is saved the list is explicit, and
+     * an empty one allows none -- the page shows each tool's switch, so "all off" has to
+     * mean off. (It used to mean "all on", which the page displayed as all off.)
+     *
+     * @return list<string>|null
+     */
+    public function mcpAllowedTools(): ?array
+    {
+        $raw = $this->getAttributes()['mcp_allowed_tools'] ?? null;
+
+        return $raw === null ? null : self::stringList($this->mcp_allowed_tools);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function mcpCorsOrigins(): array
+    {
+        return self::stringList($this->mcp_cors_origins);
+    }
+
+    /**
+     * Read a list column that may hold a double-encoded value.
+     *
+     * Both MCP list columns carry an `array` cast, but System > MCP Server used to
+     * json_encode them before assigning, so a saved row holds a JSON *string* of the
+     * list. The cast hands that back as a string, which broke tools/list (in_array on a
+     * string) and the page's own mount. The page now writes arrays; rows it saved before
+     * are read through here until they are next saved.
+     *
+     * @return list<string>
+     */
+    private static function stringList(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = json_decode($value, true);
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map(static fn (mixed $item): string => is_scalar($item) ? trim((string) $item) : '', $value),
+            static fn (string $item): bool => $item !== '',
+        ));
+    }
 }

@@ -142,6 +142,11 @@ php artisan db:seed
   webhooks are the primary status path and `isfax:check-pending` the fallback; faxes are
   attributed to an Intelligent Series account, and spool files can be deleted from the
   utility page under `fax.manage_spool` — see `docs/utilities/cloud-faxing.md`
+- **MCP server**: read-only AI-assistant access at `/api/mcp/protocol` (Streamable HTTP,
+  no SSE). Tools live in `app/Services/Mcp/Tools` and reach call data only through
+  `CallRecords` + `CallAccess`. Clients sign in with a small built-in OAuth 2.1 server
+  (`app/Services/Mcp/OAuth`) that issues Sanctum tokens confined to the MCP endpoint —
+  see `docs/utilities/mcp-server.md`
 - **Payment**: Stripe integration for billing
 - **Authentication**: SAML2, OAuth (various providers)
 - **Audio**: WhisperCPP for transcription, sox/lame for processing

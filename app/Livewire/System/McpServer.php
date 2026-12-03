@@ -60,25 +60,22 @@ class McpServer extends Component
         $this->mcp_enabled = $settings->mcp_enabled ?? false;
         $this->mcp_rate_limit = $settings->mcp_rate_limit ?? 100;
         $this->mcp_timeout = $settings->mcp_timeout ?? 30;
-        $this->mcp_allowed_tools = $settings->mcp_allowed_tools ?: [];
         $this->mcp_logging_enabled = $settings->mcp_logging_enabled ?? false;
         $this->mcp_log_level = $settings->mcp_log_level ?? 'error';
         $this->mcp_max_response_size = $settings->mcp_max_response_size ?? 1048576;
         $this->mcp_require_team_context = $settings->mcp_require_team_context ?? true;
-        $this->mcp_cors_origins = $settings->mcp_cors_origins ? implode("\n", $settings->mcp_cors_origins) : '';
+        $this->mcp_cors_origins = implode("\n", $settings?->mcpCorsOrigins() ?? []);
 
-        // Get available tools from the MCP server
-        $mcpServer = new McpServerService;
-        $reflection = new \ReflectionClass($mcpServer);
-        $toolsProperty = $reflection->getProperty('tools');
-        $toolsProperty->setAccessible(true);
-        $tools = $toolsProperty->getValue($mcpServer);
+        $tools = (new McpServerService)->tools();
+
+        // Never configured means every tool is live, so show them all switched on.
+        $this->mcp_allowed_tools = $settings?->mcpAllowedTools() ?? array_keys($tools);
 
         foreach ($tools as $tool) {
             $this->available_tools[] = [
                 'name' => $tool->getName(),
                 'description' => $tool->getDescription(),
-                'enabled' => in_array($tool->getName(), $this->mcp_allowed_tools),
+                'enabled' => in_array($tool->getName(), $this->mcp_allowed_tools, true),
             ];
         }
     }
@@ -115,7 +112,9 @@ class McpServer extends Component
         $settings->mcp_enabled = $this->mcp_enabled;
         $settings->mcp_rate_limit = $this->mcp_rate_limit;
         $settings->mcp_timeout = $this->mcp_timeout;
-        $settings->mcp_allowed_tools = json_encode($this->mcp_allowed_tools);
+        // Arrays, not json_encode()d strings: both columns carry an `array` cast, and
+        // encoding first stored a JSON string that read back as a string.
+        $settings->mcp_allowed_tools = array_values($this->mcp_allowed_tools);
         $settings->mcp_logging_enabled = $this->mcp_logging_enabled;
         $settings->mcp_log_level = $this->mcp_log_level;
         $settings->mcp_max_response_size = $this->mcp_max_response_size;
@@ -125,7 +124,7 @@ class McpServer extends Component
         if (! empty($this->mcp_cors_origins)) {
             $origins = array_map('trim', explode("\n", $this->mcp_cors_origins));
             $origins = array_filter($origins); // Remove empty lines
-            $settings->mcp_cors_origins = json_encode($origins);
+            $settings->mcp_cors_origins = array_values($origins);
         } else {
             $settings->mcp_cors_origins = null;
         }

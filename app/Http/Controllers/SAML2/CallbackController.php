@@ -166,7 +166,11 @@ class CallbackController extends Controller
 
                 Auth::login($user, true);
 
-                return redirect('/dashboard');
+                // intended(), not a fixed /dashboard: a sign-in started from a protected
+                // page (the MCP OAuth consent page, a call link) should land back on it.
+                // With the POST binding the IdP's cross-site POST carries no Lax session
+                // cookie, so the intended URL is often gone and this still falls back.
+                return redirect()->intended('/dashboard');
             } catch (Exception $e) {
                 Log::error('SAML2 User Sync Error', [
                     'message' => $e->getMessage(),

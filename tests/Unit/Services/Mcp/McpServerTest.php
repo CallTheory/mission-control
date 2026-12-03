@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Tests\Unit\Services\Mcp;
 
 use App\Models\System\Settings;
+use App\Models\User;
 use App\Services\Mcp\McpServer;
 use App\Services\Mcp\Protocol\JsonRpcMessage;
+use App\Services\Mcp\Tools\ToolException;
 use App\Services\Mcp\Tools\ToolInterface;
+use App\Services\Mcp\Tools\ToolResult;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use RuntimeException;
 use Tests\TestCase;
 
 class McpServerTest extends TestCase
@@ -17,117 +21,27 @@ class McpServerTest extends TestCase
 
     private McpServer $server;
 
+    private User $user;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Create a settings record with all tools enabled (including the default tools)
-        Settings::create([
-            'mcp_allowed_tools' => ['get_vcon_record', 'get_call_recording', 'test_tool', 'failing_tool'],
-        ]);
+        Settings::create([]);
 
         $this->server = new McpServer;
+        $this->user = User::factory()->create();
     }
 
-    public function test_handles_initialize_request(): void
+    private function tool(string $name, \Closure $execute, bool $authorized = true): ToolInterface
     {
-        $request = JsonRpcMessage::request('initialize', [
-            'protocolVersion' => '2025-03-26',
-            'capabilities' => [],
-        ], 1);
-
-        $response = $this->server->handleMessage($request);
-
-        $this->assertNotNull($response);
-        $this->assertIsArray($response->result);
-        $this->assertEquals('2025-03-26', $response->result['protocolVersion']);
-        $this->assertArrayHasKey('capabilities', $response->result);
-        $this->assertArrayHasKey('serverInfo', $response->result);
-        $this->assertEquals('mission-control-mcp', $response->result['serverInfo']['name']);
-    }
-
-    public function test_handles_initialized_notification(): void
-    {
-        $request = JsonRpcMessage::notification('initialized');
-        $response = $this->server->handleMessage($request);
-
-        $this->assertNull($response);
-    }
-
-    public function test_handles_tools_list_request(): void
-    {
-        $request = JsonRpcMessage::request('tools/list', null, 2);
-        $response = $this->server->handleMessage($request);
-
-        $this->assertNotNull($response);
-        $this->assertIsArray($response->result);
-        $this->assertArrayHasKey('tools', $response->result);
-        $this->assertIsArray($response->result['tools']);
-
-        // Should have at least the vCon tool
-        $this->assertGreaterThan(0, count($response->result['tools']));
-
-        $tool = $response->result['tools'][0];
-        $this->assertArrayHasKey('name', $tool);
-        $this->assertArrayHasKey('description', $tool);
-        $this->assertArrayHasKey('inputSchema', $tool);
-    }
-
-    public function test_handles_ping_request(): void
-    {
-        $request = JsonRpcMessage::request('ping', null, 3);
-        $response = $this->server->handleMessage($request);
-
-        $this->assertNotNull($response);
-        $this->assertIsArray($response->result);
-        $this->assertTrue($response->result['pong']);
-    }
-
-    public function test_handles_unknown_method(): void
-    {
-        $request = JsonRpcMessage::request('unknown_method', null, 4);
-        $response = $this->server->handleMessage($request);
-
-        $this->assertNotNull($response);
-        $this->assertNotNull($response->error);
-        $this->assertEquals(-32601, $response->error['code']);
-        $this->assertEquals('Method not found', $response->error['message']);
-    }
-
-    public function test_handles_tool_call_with_invalid_params(): void
-    {
-        $request = JsonRpcMessage::request('tools/call', [], 5);
-        $response = $this->server->handleMessage($request);
-
-        $this->assertNotNull($response);
-        $this->assertNotNull($response->error);
-        $this->assertEquals(-32602, $response->error['code']);
-        $this->assertEquals('Invalid params', $response->error['message']);
-    }
-
-    public function test_handles_tool_call_with_unknown_tool(): void
-    {
-        $request = JsonRpcMessage::request('tools/call', [
-            'name' => 'unknown_tool',
-            'arguments' => [],
-        ], 6);
-
-        $response = $this->server->handleMessage($request);
-
-        $this->assertNotNull($response);
-        $this->assertNotNull($response->error);
-        $this->assertEquals(-32602, $response->error['code']);
-        $this->assertStringContainsString('unknown_tool', $response->error['data']);
-    }
-
-    public function test_registers_and_executes_custom_tool(): void
-    {
-        // Create a mock tool
-        $mockTool = new class implements ToolInterface
+        return new class($name, $execute, $authorized) implements ToolInterface
         {
+            public function __construct(private string $name, private \Closure $run, private bool $authorized) {}
+
             public function getName(): string
             {
-                return 'test_tool';
+                return $this->name;
             }
 
             public function getDescription(): string
@@ -137,94 +51,156 @@ class McpServerTest extends TestCase
 
             public function getInputSchema(): array
             {
-                return [
-                    'type' => 'object',
-                    'properties' => [
-                        'input' => ['type' => 'string'],
-                    ],
-                ];
+                return ['type' => 'object', 'properties' => []];
             }
 
-            public function execute(array $arguments): mixed
+            public function authorize(User $user): bool
             {
-                return ['output' => 'test result: '.($arguments['input'] ?? '')];
+                return $this->authorized;
+            }
+
+            public function execute(array $arguments, User $user): ToolResult
+            {
+                return ($this->run)($arguments, $user);
             }
         };
-
-        $this->server->registerTool($mockTool);
-
-        // Test that tool appears in list
-        $listRequest = JsonRpcMessage::request('tools/list', null, 7);
-        $listResponse = $this->server->handleMessage($listRequest);
-
-        $toolNames = array_column($listResponse->result['tools'], 'name');
-        $this->assertContains('test_tool', $toolNames);
-
-        // Test tool execution
-        $callRequest = JsonRpcMessage::request('tools/call', [
-            'name' => 'test_tool',
-            'arguments' => ['input' => 'hello'],
-        ], 8);
-
-        $callResponse = $this->server->handleMessage($callRequest);
-
-        $this->assertNotNull($callResponse);
-        $this->assertNotNull($callResponse->result);
-        $this->assertArrayHasKey('content', $callResponse->result);
-        $this->assertIsArray($callResponse->result['content']);
-
-        $content = $callResponse->result['content'][0];
-        $this->assertEquals('text', $content['type']);
-        $this->assertStringContainsString('test result: hello', $content['text']);
     }
 
-    public function test_handles_non_request_messages(): void
+    private function callTool(string $name, array $arguments = []): JsonRpcMessage
     {
-        $response = JsonRpcMessage::success(['data' => 'test'], 9);
-        $result = $this->server->handleMessage($response);
-
-        $this->assertNull($result);
-    }
-
-    public function test_handles_tool_execution_exception(): void
-    {
-        // Create a mock tool that throws an exception
-        $mockTool = new class implements ToolInterface
-        {
-            public function getName(): string
-            {
-                return 'failing_tool';
-            }
-
-            public function getDescription(): string
-            {
-                return 'A tool that fails';
-            }
-
-            public function getInputSchema(): array
-            {
-                return ['type' => 'object'];
-            }
-
-            public function execute(array $arguments): mixed
-            {
-                throw new \RuntimeException('Tool execution failed');
-            }
-        };
-
-        $this->server->registerTool($mockTool);
-
-        $request = JsonRpcMessage::request('tools/call', [
-            'name' => 'failing_tool',
-            'arguments' => [],
-        ], 10);
-
-        $response = $this->server->handleMessage($request);
+        $response = $this->server->handleMessage(
+            JsonRpcMessage::request('tools/call', ['name' => $name, 'arguments' => $arguments], 7),
+            $this->user,
+        );
 
         $this->assertNotNull($response);
-        $this->assertNotNull($response->error);
-        $this->assertEquals(-32603, $response->error['code']);
-        $this->assertEquals('Tool execution failed', $response->error['message']);
-        $this->assertStringContainsString('Tool execution failed', $response->error['data']);
+
+        return $response;
+    }
+
+    public function test_every_tool_class_is_registered(): void
+    {
+        $this->assertSame(
+            ['search_calls', 'get_call_details', 'get_call_transcript', 'get_call_recording', 'search_faxes'],
+            array_keys($this->server->tools()),
+        );
+    }
+
+    public function test_notifications_get_no_reply_whatever_the_method(): void
+    {
+        $this->assertNull($this->server->handleMessage(JsonRpcMessage::notification('notifications/initialized')));
+        $this->assertNull($this->server->handleMessage(JsonRpcMessage::notification('notifications/cancelled')));
+        $this->assertNull($this->server->handleMessage(JsonRpcMessage::notification('no/such/method')));
+    }
+
+    public function test_a_message_with_neither_method_nor_result_is_an_invalid_request(): void
+    {
+        $response = $this->server->handleMessage(new JsonRpcMessage(id: 5));
+
+        $this->assertSame(-32600, $response?->error['code']);
+    }
+
+    public function test_tools_list_is_empty_without_a_user(): void
+    {
+        $response = $this->server->handleMessage(JsonRpcMessage::request('tools/list', null, 1));
+
+        $this->assertSame([], $response?->result['tools']);
+    }
+
+    public function test_tools_list_leaves_out_tools_the_user_may_not_use(): void
+    {
+        $this->server->registerTool($this->tool('hidden_tool', fn () => ToolResult::text('x'), authorized: false));
+
+        $response = $this->server->handleMessage(JsonRpcMessage::request('tools/list', null, 1), $this->user);
+        $names = array_column($response?->result['tools'], 'name');
+
+        $this->assertNotContains('hidden_tool', $names);
+        $this->assertSame(-32602, $this->callTool('hidden_tool')->error['code']);
+    }
+
+    public function test_tools_list_marks_tools_read_only(): void
+    {
+        $response = $this->server->handleMessage(JsonRpcMessage::request('tools/list', null, 1), $this->user);
+
+        foreach ($response?->result['tools'] as $tool) {
+            $this->assertTrue($tool['annotations']['readOnlyHint'], $tool['name']);
+        }
+    }
+
+    public function test_an_explicit_empty_allow_list_allows_nothing(): void
+    {
+        Settings::query()->update(['mcp_allowed_tools' => '[]']);
+
+        $response = $this->server->handleMessage(JsonRpcMessage::request('tools/list', null, 1), $this->user);
+
+        $this->assertSame([], $response?->result['tools']);
+    }
+
+    public function test_an_allow_list_limits_tools(): void
+    {
+        Settings::query()->update(['mcp_allowed_tools' => json_encode(['get_call_details'])]);
+
+        $response = $this->server->handleMessage(JsonRpcMessage::request('tools/list', null, 1), $this->user);
+
+        $this->assertSame(['get_call_details'], array_column($response?->result['tools'], 'name'));
+        $this->assertSame(-32602, $this->callTool('search_calls')->error['code']);
+    }
+
+    public function test_tool_receives_arguments_and_user(): void
+    {
+        $this->server->registerTool($this->tool('echo_tool', fn (array $args, User $user) => ToolResult::json([
+            'args' => $args,
+            'user' => $user->id,
+        ])));
+
+        $response = $this->callTool('echo_tool', ['a' => 1]);
+
+        $this->assertFalse($response->result['isError']);
+        $this->assertSame(['args' => ['a' => 1], 'user' => $this->user->id], json_decode($response->result['content'][0]['text'], true));
+    }
+
+    public function test_tool_exception_message_is_returned_as_an_error_result(): void
+    {
+        $this->server->registerTool($this->tool('picky_tool', fn () => throw new ToolException('Try a smaller range.')));
+
+        $response = $this->callTool('picky_tool');
+
+        $this->assertNull($response->error);
+        $this->assertTrue($response->result['isError']);
+        $this->assertSame('Try a smaller range.', $response->result['content'][0]['text']);
+    }
+
+    public function test_unexpected_exception_text_is_not_leaked(): void
+    {
+        $this->server->registerTool($this->tool('broken_tool', fn () => throw new RuntimeException('SQLSTATE[42S02] secret table name')));
+
+        $response = $this->callTool('broken_tool');
+
+        $this->assertTrue($response->result['isError']);
+        $this->assertStringNotContainsString('SQLSTATE', $response->result['content'][0]['text']);
+    }
+
+    public function test_arguments_must_be_an_object(): void
+    {
+        $response = $this->server->handleMessage(
+            JsonRpcMessage::request('tools/call', ['name' => 'search_calls', 'arguments' => 'nope'], 1),
+            $this->user,
+        );
+
+        $this->assertSame(-32602, $response?->error['code']);
+    }
+
+    public function test_response_serialises_with_an_id_and_notifications_without(): void
+    {
+        $this->assertSame('{"jsonrpc":"2.0","error":{"code":-32700,"message":"Parse error"},"id":null}', JsonRpcMessage::error(-32700, 'Parse error')->toJson());
+        $this->assertSame('{"jsonrpc":"2.0","method":"notifications/initialized"}', JsonRpcMessage::notification('notifications/initialized')->toJson());
+    }
+
+    public function test_parse_rejects_invalid_ids_and_methods(): void
+    {
+        $this->assertNull(JsonRpcMessage::parse('{"jsonrpc":"2.0","method":"ping","id":{"x":1}}'));
+        $this->assertNull(JsonRpcMessage::parse('{"jsonrpc":"2.0","method":5,"id":1}'));
+        $this->assertNull(JsonRpcMessage::parse('{"jsonrpc":"1.0","method":"ping","id":1}'));
+        $this->assertSame(0, JsonRpcMessage::parse('{"jsonrpc":"2.0","method":"ping","id":0}')?->id);
     }
 }

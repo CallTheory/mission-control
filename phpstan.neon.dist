@@ -112,9 +112,6 @@ parameters:
         # ---------------------------------------------------------------
         -
             identifier: argument.type
-            path: app/Http/Controllers/Api/McpSseController.php
-        -
-            identifier: argument.type
             path: app/Http/Controllers/Api/WctpController.php
         -
             identifier: argument.type
