@@ -63,6 +63,14 @@ $faxSpoolSection = [
     Capability::FaxManageSpool->value,
 ];
 
+// Map regions: drawing and editing the boundaries IS scripts route calls by is
+// administrative, so admin and technical only; regions.view can be granted to other
+// roles from the role editor.
+$regionsSection = [
+    Capability::RegionsManage->value,
+    Capability::RegionsView->value,
+];
+
 return [
 
     'defaults' => [
@@ -110,7 +118,7 @@ return [
             'label' => 'Technical',
             'description' => 'Technical users can access utilities and manage API tokens, but not individual user data.',
             'sort_order' => 40,
-            'capabilities' => array_merge($openUtilities, $wctpSection, $faxSpoolSection, [
+            'capabilities' => array_merge($openUtilities, $wctpSection, $faxSpoolSection, $regionsSection, [
                 Capability::ApiTokensManage->value,
             ]),
         ],

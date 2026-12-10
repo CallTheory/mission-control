@@ -48,5 +48,14 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
         });
+
+        // Per token: every region check can spend a Geocodio lookup on the customer's
+        // own key, so one runaway script cannot burn the daily allowance for all.
+        RateLimiter::for('geo-regions', function (Request $request) {
+            $token = $request->user()?->currentAccessToken();
+            $key = is_object($token) && isset($token->id) ? 'token:'.$token->id : 'ip:'.$request->ip();
+
+            return Limit::perMinute(60)->by('geo-regions|'.$key);
+        });
     }
 }

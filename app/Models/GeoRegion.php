@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\GeocodePrecision;
+use App\Services\Geo\Exceptions\InvalidGeometryException;
 use App\Services\Geo\RegionGeometry;
 use Database\Factories\GeoRegionFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -81,6 +82,8 @@ class GeoRegion extends Model
     /**
      * The saved boundary. Validated when it was saved (see RegionGeometry), so it
      * is loaded without repeating the expensive checks on every lookup.
+     *
+     * @throws InvalidGeometryException
      */
     public function boundary(): RegionGeometry
     {

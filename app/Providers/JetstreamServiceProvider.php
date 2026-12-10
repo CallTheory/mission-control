@@ -21,6 +21,12 @@ use Livewire\Livewire;
 class JetstreamServiceProvider extends ServiceProvider
 {
     /**
+     * API token permission required by /api/regions/{slug}/contains. Must be granted
+     * to a token explicitly; see RegionContainsController.
+     */
+    public const REGIONS_CHECK_PERMISSION = 'regions:check';
+
+    /**
      * Register any application services.
      *
      * @return void
@@ -117,5 +123,13 @@ class JetstreamServiceProvider extends ServiceProvider
             'utilities',
             'system',
         ])->description(__('Agents can see their own statistics.'));
+
+        // Token-only permissions, offered on the API Tokens page but belonging to no
+        // team role. Jetstream builds its permission list from the roles above, so
+        // these are appended after them.
+        Jetstream::permissions(array_values(array_unique(array_merge(
+            Jetstream::$permissions,
+            [self::REGIONS_CHECK_PERMISSION],
+        ))));
     }
 }

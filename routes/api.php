@@ -6,6 +6,7 @@ use App\Http\Controllers\API\Agents\InboundEmail\ViewController as ViewInboundEm
 use App\Http\Controllers\API\Integrations\StripeFillOutController as StripeFillOut;
 use App\Http\Controllers\Api\McpController;
 use App\Http\Controllers\API\MeController;
+use App\Http\Controllers\API\Regions\RegionContainsController;
 use App\Http\Controllers\API\Utilities\ApaCaseController;
 use App\Http\Controllers\API\Utilities\Base64DecodeController;
 use App\Http\Controllers\API\Utilities\Base64EncodeController;
@@ -92,6 +93,14 @@ if (Helpers::isSystemFeatureEnabled('api-gateway')) {
     Route::post('/agents/recent-caller/{clientNumber}', CallerHistory::class)
         ->name('api.agents.recent-caller')
         ->middleware('auth:sanctum');
+
+    // Is an address inside a map region? Always requires a token carrying the
+    // regions:check permission, whatever the gateway's token setting says, and
+    // answers 404 while map regions are switched off. See RegionContainsController.
+    Route::match(['get', 'post'], '/regions/{slug}/contains', RegionContainsController::class)
+        ->where('slug', '[a-z0-9-]+')
+        ->name('api.regions.contains')
+        ->middleware(['auth:sanctum', 'throttle:geo-regions']);
 
 }
 

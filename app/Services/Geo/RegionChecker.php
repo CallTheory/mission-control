@@ -8,6 +8,7 @@ use App\Models\GeoRegion;
 use App\Services\Geo\Exceptions\AddressNotFoundException;
 use App\Services\Geo\Exceptions\AddressTooImpreciseException;
 use App\Services\Geo\Exceptions\GeocoderUnavailableException;
+use App\Services\Geo\Exceptions\InvalidGeometryException;
 
 /**
  * "Is this address inside this region?" The one path both the API and the
@@ -20,6 +21,7 @@ class RegionChecker
     /**
      * @throws AddressNotFoundException Not found, or (AddressTooImpreciseException) found too loosely.
      * @throws GeocoderUnavailableException
+     * @throws InvalidGeometryException The stored boundary is unusable (edited outside the app).
      */
     public function check(GeoRegion $region, string $address): RegionCheckResult
     {
