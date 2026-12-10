@@ -135,7 +135,7 @@ sweep runs. Full setup steps are in [Azure Token Expiry](azure-tokens.md).
 
 ## Geocodio
 
-> Used by Map Regions to turn an address into coordinates.
+> Used by [Map Regions](geo-regions.md) to turn an address into coordinates.
 
 Bring-your-own-key address lookups for the United States and Canada. Sign up at
 <https://dash.geocod.io> and create an API key. Geocodio gives 2,500 free lookups a day

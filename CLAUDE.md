@@ -147,6 +147,12 @@ php artisan db:seed
   `CallRecords` + `CallAccess`. Clients sign in with a small built-in OAuth 2.1 server
   (`app/Services/Mcp/OAuth`) that issues Sanctum tokens confined to the MCP endpoint —
   see `docs/utilities/mcp-server.md`
+- **Map Regions**: admin-drawn polygons that IS scripts query via
+  `/api/regions/{slug}/contains` (token with `regions:check` always required). Addresses
+  are geocoded with the customer's own Geocodio key (`App\Services\Geo`); the
+  point-in-polygon test is local PHP (`RegionGeometry`), not database spatial types. Errors
+  are distinct status codes because IS scripts cannot read non-200 bodies — see
+  `docs/system/geo-regions.md`
 - **Payment**: Stripe integration for billing
 - **Authentication**: SAML2, OAuth (various providers)
 - **Audio**: WhisperCPP for transcription, sox/lame for processing
