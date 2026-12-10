@@ -48,6 +48,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $azure_client_id
  * @property string|null $azure_client_secret
  * @property bool $azure_enabled
+ * @property string|null $geocodio_api_key
+ * @property bool $geocodio_enabled
  */
 class DataSource extends Model
 {
@@ -84,6 +86,7 @@ class DataSource extends Model
         'commio_callback_password',
         'commio_callback_token',
         'azure_client_secret',
+        'geocodio_api_key',
     ];
 
     protected function casts(): array
@@ -92,6 +95,7 @@ class DataSource extends Model
             'ringcentral_enabled' => 'boolean',
             'mfax_enabled' => 'boolean',
             'azure_enabled' => 'boolean',
+            'geocodio_enabled' => 'boolean',
 
             // Credentials: encrypted at rest, transparent to callers. Callers must
             // read/write PLAINTEXT — do NOT wrap these in encrypt()/decrypt().
@@ -117,6 +121,7 @@ class DataSource extends Model
             'commio_callback_password' => EncryptedSerialized::class,
             'commio_callback_token' => EncryptedSerialized::class,
             'azure_client_secret' => EncryptedSerialized::class,
+            'geocodio_api_key' => EncryptedSerialized::class,
         ];
     }
 }

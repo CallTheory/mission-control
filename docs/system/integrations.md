@@ -132,3 +132,28 @@ writes to Azure.
 The tile's **test** link authenticates and reports the tenant's app registration count,
 which distinguishes a wrong secret from missing admin consent before the first scheduled
 sweep runs. Full setup steps are in [Azure Token Expiry](azure-tokens.md).
+
+## Geocodio
+
+> Used by Map Regions to turn an address into coordinates.
+
+Bring-your-own-key address lookups for the United States and Canada. Sign up at
+<https://dash.geocod.io> and create an API key. Geocodio gives 2,500 free lookups a day
+and bills beyond that; lookups that find nothing are not billed.
+
+- **API Key** — your Geocodio key
+- **Address lookups** — when off, the key stays stored but no addresses are sent
+
+The tile's **test** link looks up a fixed address (the White House) with the stored key.
+That separates an invalid key or a used-up daily limit from a problem with the
+addresses your scripts send. The test works while lookups are switched off, so you can
+check a key before going live.
+
+Successful lookups are cached for 90 days, keyed by a hash of the address, so a repeated
+address costs no lookup. Expired entries are pruned daily. Failed lookups are never
+cached.
+
+A result is only accepted when Geocodio locates the address itself (rooftop, an
+estimate along the street from the house number, or the street). A match that only
+reaches a city, postal code, county or state counts as **not found**, because a point
+in the middle of a town cannot say which side of a region boundary an address is on.

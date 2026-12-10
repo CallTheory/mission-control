@@ -20,6 +20,7 @@ use App\Console\Commands\PurgeBoardCheckActivity;
 use App\Console\Commands\SyncISData;
 use App\Console\Commands\VoicemailDigests\ProcessScheduledVoicemailDigests;
 use App\Console\Commands\VoicemailDigests\PurgeVoicemailDigestLogs;
+use App\Models\GeocodeCacheEntry;
 use App\Models\Mcp\OAuthAuthorizationCode;
 use App\Models\Mcp\OAuthRefreshToken;
 use Illuminate\Console\Scheduling\Schedule;
@@ -79,6 +80,8 @@ class Kernel extends ConsoleKernel
         // Expired MCP OAuth codes and refresh tokens. Expired access tokens are Sanctum
         // rows, which each refresh deletes as it replaces them.
         $schedule->command('model:prune', ['--model' => [OAuthAuthorizationCode::class, OAuthRefreshToken::class]])->daily();
+        // Expired cached address lookups (see CachingGeocoder).
+        $schedule->command('model:prune', ['--model' => [GeocodeCacheEntry::class]])->daily();
         // Daily, not half-hourly: this only feeds the MergeComm web trigger catalogue, and
         // inbound email rules that name an account never read it. System -> Tools runs it on
         // demand. withoutOverlapping takes an explicit expiry because the bare form holds
