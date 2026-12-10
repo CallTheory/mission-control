@@ -97,6 +97,10 @@
                 <a href="/system/wctp" class="hover:text-surface-fg hover:bg-surface-2 text-surface-fg-soft block px-4 py-2 text-sm" role="menuitem" tabindex="-1" id="menu-item-13">WCTP Gateway</a>
             @endif
 
+            @if(\App\Support\RegionsSectionAccess::allows(\App\Enums\Capability::RegionsView))
+                <a href="{{ route('system.regions') }}" class="hover:text-surface-fg hover:bg-surface-2 text-surface-fg-soft block px-4 py-2 text-sm" role="menuitem" tabindex="-1" id="menu-item-14">Map Regions</a>
+            @endif
+
         </div>
     </div>
 </div>

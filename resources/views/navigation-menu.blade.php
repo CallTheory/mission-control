@@ -50,6 +50,13 @@ use App\Models\Team;
                                 {{ __('WCTP Gateway') }}
                             </x-nav-link>
                         @endif
+
+                        {{-- Same reason as WCTP above: regions capabilities without system.access. --}}
+                        @if(\App\Support\RegionsSectionAccess::allows(\App\Enums\Capability::RegionsView))
+                            <x-nav-link href="{{ route('system.regions') }}" :active="request()->routeIs('system.regions') || request()->routeIs('system.regions.*')">
+                                {{ __('Map Regions') }}
+                            </x-nav-link>
+                        @endif
                     @endcannot
                 </div>
             </div>

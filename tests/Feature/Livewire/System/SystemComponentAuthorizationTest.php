@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Livewire\System;
 
 use App\Enums\Capability;
+use App\Livewire\Concerns\AuthorizesRegionsSection;
 use App\Livewire\Concerns\AuthorizesSystemComponent;
 use App\Livewire\Concerns\AuthorizesWctpSection;
 use App\Livewire\System\Integrations\Twilio;
@@ -35,16 +36,17 @@ class SystemComponentAuthorizationTest extends TestCase
      * The regression guard that matters most: a System component added later
      * without a capability declaration fails here rather than shipping ungated.
      *
-     * Two traits count. Most System screens are gated on `system.access` via
+     * Three traits count. Most System screens are gated on `system.access` via
      * AuthorizesSystemComponent; the WCTP gateway section is gated on its own
-     * wctp.manage / wctp.messages capabilities via AuthorizesWctpSection, because
-     * it is meant to be reachable by a technical operator who does not hold
-     * system.access. What this guards is that a component declares SOME capability,
-     * not which one.
+     * wctp.manage / wctp.messages capabilities via AuthorizesWctpSection, and the
+     * Map Regions section on regions.view / regions.manage via
+     * AuthorizesRegionsSection, because both are meant to be reachable by a
+     * technical operator who does not hold system.access. What this guards is that
+     * a component declares SOME capability, not which one.
      */
     public function test_every_system_livewire_component_declares_a_capability(): void
     {
-        $authorizing = [AuthorizesSystemComponent::class, AuthorizesWctpSection::class];
+        $authorizing = [AuthorizesSystemComponent::class, AuthorizesWctpSection::class, AuthorizesRegionsSection::class];
 
         $missing = [];
 

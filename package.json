@@ -19,6 +19,8 @@
         "wavesurfer.js": "^7.12.12"
     },
     "dependencies": {
+        "@geoman-io/leaflet-geoman-free": "^2.20.8",
+        "leaflet": "^1.9.4",
         "puppeteer": "^24.43.1"
     }
 }
