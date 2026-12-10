@@ -8,14 +8,15 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-class GeocodioMigrationRollbackTest extends TestCase
+class GeoRegionsMigrationRollbackTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** The migrations this phase owns, in the order they run. */
+    /** The migrations this feature owns, in the order they run. */
     private const PATHS = [
         'database/migrations/2026_12_10_000001_add_geocodio_to_data_sources.php',
         'database/migrations/2026_12_10_000002_create_geocode_cache_table.php',
+        'database/migrations/2026_12_10_000003_create_geo_regions_table.php',
     ];
 
     public function test_up_creates_every_column_the_feature_reads(): void
@@ -30,6 +31,13 @@ class GeocodioMigrationRollbackTest extends TestCase
         ] as $column) {
             $this->assertTrue(Schema::hasColumn('geocode_cache', $column), "missing column {$column}");
         }
+
+        foreach ([
+            'name', 'slug', 'description', 'client_numbers', 'country', 'geometry', 'source_addresses',
+            'min_precision', 'is_active', 'created_by', 'updated_by', 'deleted_at',
+        ] as $column) {
+            $this->assertTrue(Schema::hasColumn('geo_regions', $column), "missing column {$column}");
+        }
     }
 
     /**
@@ -41,12 +49,14 @@ class GeocodioMigrationRollbackTest extends TestCase
         $this->artisan('migrate:rollback', ['--path' => self::PATHS])->assertSuccessful();
 
         $this->assertFalse(Schema::hasTable('geocode_cache'));
+        $this->assertFalse(Schema::hasTable('geo_regions'));
         $this->assertFalse(Schema::hasColumn('data_sources', 'geocodio_api_key'));
         $this->assertFalse(Schema::hasColumn('data_sources', 'geocodio_enabled'));
 
         $this->artisan('migrate')->assertSuccessful();
 
         $this->assertTrue(Schema::hasTable('geocode_cache'));
+        $this->assertTrue(Schema::hasTable('geo_regions'));
         $this->assertTrue(Schema::hasColumn('data_sources', 'geocodio_api_key'));
     }
 }
