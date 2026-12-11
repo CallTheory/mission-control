@@ -175,8 +175,7 @@ class McpOAuthTest extends TestCase
         $token = $this->user->createToken(McpOAuthServer::TOKEN_NAME_PREFIX.'Claude', [McpOAuthServer::ABILITY])->plainTextToken;
         Route::middleware(['api', 'auth:sanctum'])->get('/api/test-other-route', fn () => 'ok');
 
-        // Rejected as unauthenticated: this app renders that as a 400 on /api/*.
-        $this->withToken($token)->getJson('/api/test-other-route')->assertStatus(400);
+        $this->withToken($token)->getJson('/api/test-other-route')->assertUnauthorized();
     }
 
     public function test_confinement_survives_editing_the_tokens_permissions(): void
@@ -185,8 +184,7 @@ class McpOAuthTest extends TestCase
         $token = $this->user->createToken(McpOAuthServer::TOKEN_NAME_PREFIX.'Claude', ['read'])->plainTextToken;
         Route::middleware(['api', 'auth:sanctum'])->get('/api/test-other-route', fn () => 'ok');
 
-        // Rejected as unauthenticated: this app renders that as a 400 on /api/*.
-        $this->withToken($token)->getJson('/api/test-other-route')->assertStatus(400);
+        $this->withToken($token)->getJson('/api/test-other-route')->assertUnauthorized();
     }
 
     public function test_ordinary_api_tokens_are_unaffected(): void

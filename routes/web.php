@@ -31,6 +31,8 @@ use App\Http\Controllers\System\McpServerController as McpServerSettingsControll
 use App\Http\Controllers\System\ObservabilityController;
 use App\Http\Controllers\System\PermissionsController;
 use App\Http\Controllers\System\PreviewBetterEmailsThemeController;
+use App\Http\Controllers\System\Regions\RegionEditorController;
+use App\Http\Controllers\System\Regions\RegionsIndexController;
 use App\Http\Controllers\System\SamlSettingsController;
 use App\Http\Controllers\System\ScriptSearchController as ScriptSearchSettingsController;
 use App\Http\Controllers\System\SystemController;
@@ -142,6 +144,14 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     Route::redirect('/utilities/wctp-gateway', '/system/wctp/gateway')->name('utilities.wctp-gateway');
     Route::redirect('/utilities/enterprise-hosts', '/system/wctp/enterprise-hosts')->name('utilities.enterprise-hosts');
     Route::redirect('/utilities/wctp-messages', '/system/wctp/messages')->name('utilities.wctp-messages');
+});
+// Map regions: installation-wide, like WCTP, gated on regions.view / regions.manage.
+// Registered unconditionally; the controllers answer 404 while the geo-regions
+// feature is off, so switching it on needs no route-cache rebuild.
+Route::middleware(['auth:sanctum', 'verified'])->group(function () {
+    Route::get('/system/regions', RegionsIndexController::class)->name('system.regions');
+    Route::get('/system/regions/create', [RegionEditorController::class, 'create'])->name('system.regions.create');
+    Route::get('/system/regions/{region}/edit', [RegionEditorController::class, 'edit'])->name('system.regions.edit');
 });
 Route::middleware(['auth:sanctum', 'verified'])->get('/system/api-gateway', ApiGatewaySettingsController::class)->name('system.api-gateway');
 Route::middleware(['auth:sanctum', 'verified'])->get('/system/better-emails', BetterEmailSettingsController::class)->name('system.better-emails');

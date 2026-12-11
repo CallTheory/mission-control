@@ -5,14 +5,18 @@ namespace App\Exceptions;
 use App\Services\Observability\ObservabilityConfig;
 use App\Services\Observability\SpanRecorder;
 use App\Services\Observability\Tracing;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
+use Illuminate\Validation\ValidationException;
 use Psr\Log\LogLevel;
 use Sentry\Laravel\Integration;
 use Sentry\State\HubInterface;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -93,14 +97,20 @@ class Handler extends ExceptionHandler
 
         $this->renderable(function (Throwable $e, Request $request): ?JsonResponse {
             if ($request->is('api/*')) {
-                if ($e instanceof NotFoundHttpException) {
-                    $errorCode = 404;
-                } else {
-                    $errorCode = 400;
+                // A response built on purpose (abort(response(...)) and friends)
+                // is already the answer; let the framework send it unchanged.
+                if ($e instanceof HttpResponseException) {
+                    return null;
                 }
 
+                $errorCode = $this->apiStatusCode($e);
+
                 $body = [
-                    'error' => App::environment('local') ? get_class($e).': '.$e->getMessage() : 'An unclassified error occurred.',
+                    'error' => match (true) {
+                        App::environment('local') => get_class($e).': '.$e->getMessage(),
+                        $errorCode === 400 => 'An unclassified error occurred.',
+                        default => Response::$statusTexts[$errorCode] ?? 'An unclassified error occurred.',
+                    },
                 ];
 
                 // Trace ids carry no data, and they turn an opaque error into
@@ -114,5 +124,30 @@ class Handler extends ExceptionHandler
 
             return null;
         });
+    }
+
+    /**
+     * The status an /api/* error is answered with.
+     *
+     * Intelligent Series scripting can read a response body only on a 200; on any
+     * error it sees the status code and nothing else. The code is therefore the
+     * whole error message, and collapsing everything to 400 (as this handler used
+     * to) left scripts unable to tell a bad token from a bad request from a
+     * rate limit. Anything that carries a status keeps it.
+     *
+     * Exceptions with no status of their own (actual crashes) stay at 400 rather
+     * than becoming 500, because existing scripts were written against that.
+     *
+     * AuthorizationException and ModelNotFoundException need no case here: the
+     * framework converts them to 403/404 HTTP exceptions before this runs.
+     */
+    private function apiStatusCode(Throwable $e): int
+    {
+        return match (true) {
+            $e instanceof HttpExceptionInterface => $e->getStatusCode(),
+            $e instanceof AuthenticationException => 401,
+            $e instanceof ValidationException => 422,
+            default => 400,
+        };
     }
 }

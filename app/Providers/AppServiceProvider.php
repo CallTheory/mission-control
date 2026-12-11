@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Database\GuardedSqlServerConnector;
 use App\Extensions\SafeSaml2Provider;
 use App\Services\FeatureFlags;
+use App\Services\Geo\CachingGeocoder;
+use App\Services\Geo\Geocoder;
+use App\Services\Geo\GeocodioGeocoder;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
         // makes, including the many that configure themselves at runtime. See the class for
         // why an unreachable server needs this.
         $this->app->bind('db.connector.sqlsrv', GuardedSqlServerConnector::class);
+
+        // Bound, not a singleton: the key is read from DataSource on each
+        // resolution, so a key saved on System -> Integrations takes effect at once.
+        $this->app->bind(Geocoder::class, fn (): Geocoder => new CachingGeocoder(GeocodioGeocoder::fromDataSource()));
     }
 
     /**

@@ -15,6 +15,7 @@ team.
 | [Observability](observability.md) | `/system/observability` | Error reporting and tracing |
 | [Azure Tokens](azure-tokens.md) | `/system/azure-tokens` | Entra credential expiry dashboard and alerts |
 | [WCTP Gateway](wctp-gateway.md) | `/system/wctp` | SMS carriers, enterprise hosts, message log |
+| [Map Regions](geo-regions.md) | `/system/regions` | Map areas scripts check addresses against |
 | [SAML SSO](../authentication/saml-sso.md) | `/system/saml-settings` | Single sign-on |
 | Users | `/system/users` | User administration |
 
@@ -46,6 +47,7 @@ This section allows you to selectively enable or disable system features.
 - Screen Captures
 - MCP Server
 - WCTP Gateway
+- Map Regions
 
 > Turning a feature off here hides it everywhere, including its routes. It is the outermost
 > of the three layers that control access — see [Permissions](permissions.md).
