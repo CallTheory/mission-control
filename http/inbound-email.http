@@ -1,0 +1,41 @@
+# Inbound email: forward (docs/api/agents/inbound-email.md)
+#
+# WARNING: the first request SENDS A REAL EMAIL. Running the whole file runs it too.
+#
+# Not here: the view endpoint. It only takes the signed link Mission Control puts in the
+# notification email; paste that link into a request of your own to try it.
+#
+# Needs, in http/http-client.private.env.json under "local":
+#   "inboundEmailForwardSecret": the server's INBOUND_EMAIL_FORWARD_SECRET
+# Parameters stay in the query string for REST Client (see http/README.md).
+
+@emailId = 1
+@forwardTo = you%40example.com
+
+### Forward: 200 (sends a real email)
+POST {{baseUrl}}/api/agents/inbound-email/forward/{{emailId}}?api_key={{inboundEmailForwardSecret}}&email={{forwardTo}}
+
+> {%
+    client.test("200 with success", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.success === "true", "body " + JSON.stringify(response.body));
+    });
+%}
+
+### Wrong secret: 403
+POST {{baseUrl}}/api/agents/inbound-email/forward/{{emailId}}?api_key=wrong-secret&email={{forwardTo}}
+
+> {%
+    client.test("403", function () {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}
+
+### Not an email address: 400
+POST {{baseUrl}}/api/agents/inbound-email/forward/{{emailId}}?api_key={{inboundEmailForwardSecret}}&email=not-an-address
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+%}

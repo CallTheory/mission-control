@@ -1,0 +1,54 @@
+# Agents: recent caller (docs/api/agents/recent-caller.md)
+#
+# Runs in PhpStorm (built in) and in VS Code with httpyac; REST Client sends the requests
+# but skips the checks. Setup and conventions: http/README.md. In short:
+# - {{token}} comes from http/http-client.private.env.json (git-ignored).
+# - Parameters are always in the query string, URL-encoded (%20 for spaces), never a
+#   request body, so REST Client can't send the "> {% %}" check blocks as part of one.
+# - No Accept header, because IS scripts don't send one.
+#
+# Always needs a token, whatever the gateway setting. Looks up the Intelligent Series
+# call history, so the app must be connected to IS for the 200.
+
+@clientNumber = 1234
+@ani = 5551234567
+
+### Recent caller: 200 with calls, or 404 when this number hasn't called
+POST {{baseUrl}}/api/agents/recent-caller/{{clientNumber}}?ANI={{ani}}&ResultCount=1
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("200 or 404", function () {
+        client.assert(response.status === 200 || response.status === 404, "status " + response.status);
+    });
+%}
+
+### ANI not 10 digits: 400
+POST {{baseUrl}}/api/agents/recent-caller/{{clientNumber}}?ANI=555
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+%}
+
+### Missing ANI: 400
+POST {{baseUrl}}/api/agents/recent-caller/{{clientNumber}}
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+%}
+
+### No token: 401
+# 401 once the Map Regions work is merged; 400 before it (auth failures used to be 400).
+POST {{baseUrl}}/api/agents/recent-caller/{{clientNumber}}?ANI={{ani}}
+
+> {%
+    client.test("401", function () {
+        client.assert(response.status === 401, "status " + response.status);
+    });
+%}
