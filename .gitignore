@@ -17,3 +17,6 @@ yarn-error.log
 /.vagrant
 /.idea
 .claude
+
+# API request files: tokens live here, never in git
+/http/http-client.private.env.json
