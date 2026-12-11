@@ -48,6 +48,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $azure_client_id
  * @property string|null $azure_client_secret
  * @property bool $azure_enabled
+ * @property string|null $geocodio_api_key
  */
 class DataSource extends Model
 {
@@ -84,6 +85,7 @@ class DataSource extends Model
         'commio_callback_password',
         'commio_callback_token',
         'azure_client_secret',
+        'geocodio_api_key',
     ];
 
     protected function casts(): array
@@ -117,6 +119,7 @@ class DataSource extends Model
             'commio_callback_password' => EncryptedSerialized::class,
             'commio_callback_token' => EncryptedSerialized::class,
             'azure_client_secret' => EncryptedSerialized::class,
+            'geocodio_api_key' => EncryptedSerialized::class,
         ];
     }
 }

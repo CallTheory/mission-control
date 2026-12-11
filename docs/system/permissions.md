@@ -39,7 +39,7 @@ edit them freely.
 | **Administrator** | Full access, including system-level settings |
 | **Manager** | Team transparency, including supervisors and agents |
 | **Supervisor** | Accounts and agents assigned to their team |
-| **Technical** | Utilities, API tokens, WCTP gateway and fax spool maintenance, but not individual user data |
+| **Technical** | Utilities, API tokens, WCTP gateway, map regions and fax spool maintenance, but not individual user data |
 | **Dispatcher** | Call data and utilities |
 | **Agent** | Their own statistics |
 
@@ -98,6 +98,16 @@ One capability per utility, named `utility.<utility>`:
 |------------|--------|
 | `wctp.manage` | Manage the [WCTP Gateway](wctp-gateway.md) |
 | `wctp.messages` | View the WCTP message log |
+
+### Map Regions
+
+| Capability | Grants |
+|------------|--------|
+| `regions.view` | See the [Map Regions](geo-regions.md) list and test addresses against regions |
+| `regions.manage` | Create, edit, activate/deactivate and delete map regions (includes `regions.view`) |
+
+Scripts calling the [Region Contains API](../api/regions/contains.md) do not use these.
+They need an API token with the `regions:check` token permission.
 
 ### Cloud Faxing
 

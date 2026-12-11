@@ -61,6 +61,12 @@ enum Capability: string
     // cannot be undone -- that belongs to whoever would otherwise have SSH'd in.
     case FaxManageSpool = 'fax.manage_spool';
 
+    // Map regions (a system area like WCTP: one installation-wide set of regions,
+    // not team data). regions.view is separate so the list and the test box can be
+    // handed to supervisors without the ability to redraw a dispatch boundary.
+    case RegionsManage = 'regions.manage';
+    case RegionsView = 'regions.view';
+
     // Board sub-pages (gated under the Board Check utility's flags)
     case BoardReview = 'board.review';
     case BoardReport = 'board.report';
@@ -75,6 +81,7 @@ enum Capability: string
             str_starts_with($this->value, 'utility.') => 'Utilities',
             str_starts_with($this->value, 'wctp.') => 'WCTP Gateway',
             str_starts_with($this->value, 'fax.') => 'Cloud Faxing',
+            str_starts_with($this->value, 'regions.') => 'Map Regions',
             str_starts_with($this->value, 'board.') => 'Board',
             $this === self::TeamManage, $this === self::TeamAddMember => 'Team',
             $this === self::UtilitiesAccess,
@@ -100,6 +107,8 @@ enum Capability: string
             self::WctpManage => 'Manage WCTP Gateway',
             self::WctpMessages => 'View WCTP Messages',
             self::FaxManageSpool => 'Manage Fax Spool Files',
+            self::RegionsManage => 'Manage Map Regions',
+            self::RegionsView => 'View Map Regions',
             self::UtilitiesAccess => 'Access Utilities',
             self::AccountsView => 'View Accounts',
             self::ApiTokensManage => 'Manage API Tokens',

@@ -1,0 +1,137 @@
+# Map Regions: the region check API (docs/api/regions/contains.md)
+#
+# Needs in http/http-client.private.env.json, under "local":
+#   "token": an API token with the regions:check permission
+#   "tokenWithoutPermission": any valid token WITHOUT regions:check (only for the 403 check)
+#
+# Edit the four variables below for your region. Every new address costs one Geocodio
+# lookup; repeats come from the 90-day cache.
+#
+# Conventions in these files (they keep REST Client in VS Code working):
+# - Parameters go in the query string, never a request body. REST Client sends the
+#   "> {% %}" check blocks as body text; with no real body that is harmless.
+# - No Accept header, because IS scripts don't send one.
+# - Write spaces in values as %20. PhpStorm passes %20 through unchanged and REST
+#   Client sends the URL as written; neither documents what it does with a bare space.
+# - Avoid "#" in values (write "Apt 4", not "#4").
+
+@region = your-region-script-name
+@insideAddress = 123%20Main%20St,%20Springfield,%20IL%2062701
+@outsideAddress = 456%20Oak%20Ave,%20Chicago,%20IL%2060601
+@cityOnlyAddress = Springfield,%20IL
+
+### Inside (text): 200 with 1
+GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=text
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("200 with 1", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(String(response.body).trim() === "1", "body " + response.body);
+    });
+%}
+
+### Outside (text): 200 with 0
+GET {{baseUrl}}/api/regions/{{region}}/contains?address={{outsideAddress}}&format=text
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("200 with 0", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(String(response.body).trim() === "0", "body " + response.body);
+    });
+%}
+
+### Inside (JSON): 200 with the full answer
+GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("200 with the full answer", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        var body = response.body;
+        client.assert(body.inside === true, "inside " + body.inside);
+        ["inside", "region", "matched_address", "latitude", "longitude", "precision", "distance_to_edge_m"]
+            .forEach(function (key) { client.assert(key in body, "missing " + key); });
+    });
+%}
+
+### Inside (POST): same answer as GET
+POST {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=text
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("200 with 1", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(String(response.body).trim() === "1", "body " + response.body);
+    });
+%}
+
+### Missing address: 400
+GET {{baseUrl}}/api/regions/{{region}}/contains?format=text
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+%}
+
+### Unknown format: 400
+GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=xml
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+%}
+
+### No token: 401
+GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=text
+
+> {%
+    client.test("401", function () {
+        client.assert(response.status === 401, "status " + response.status);
+    });
+%}
+
+### Made-up token: 401
+GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=text
+Authorization: Bearer 999|not-a-real-token
+
+> {%
+    client.test("401", function () {
+        client.assert(response.status === 401, "status " + response.status);
+    });
+%}
+
+### Token without regions:check: 403 (needs tokenWithoutPermission)
+GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=text
+Authorization: Bearer {{tokenWithoutPermission}}
+
+> {%
+    client.test("403", function () {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}
+
+### Unknown region: 404
+GET {{baseUrl}}/api/regions/no-such-region-xyz/contains?address={{insideAddress}}&format=text
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("404", function () {
+        client.assert(response.status === 404, "status " + response.status);
+    });
+%}
+
+### City only: 422 (not cached, so one Geocodio lookup per run)
+GET {{baseUrl}}/api/regions/{{region}}/contains?address={{cityOnlyAddress}}&format=text
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("422", function () {
+        client.assert(response.status === 422, "status " + response.status);
+    });
+%}
