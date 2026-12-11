@@ -16,18 +16,16 @@ return new class extends Migration
         Schema::table('data_sources', function (Blueprint $table) {
             // text, not string: the serializing encrypter inflates a ~40-char key
             // well past 255 bytes.
+            // A stored key is what turns lookups on; there is no separate switch.
             $table->text('geocodio_api_key')->nullable()
                 ->comment('Encrypted at rest via the EncryptedSerialized cast');
-
-            $table->boolean('geocodio_enabled')->default(false)
-                ->comment('Whether address lookups are sent to Geocodio');
         });
     }
 
     public function down(): void
     {
         Schema::table('data_sources', function (Blueprint $table) {
-            $table->dropColumn(['geocodio_api_key', 'geocodio_enabled']);
+            $table->dropColumn('geocodio_api_key');
         });
     }
 };

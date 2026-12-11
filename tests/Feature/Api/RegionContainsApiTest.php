@@ -48,7 +48,7 @@ class RegionContainsApiTest extends TestCase
         Route::getRoutes()->refreshNameLookups();
         Route::getRoutes()->refreshActionLookups();
 
-        DataSource::create(['geocodio_api_key' => 'geo-key', 'geocodio_enabled' => true]);
+        DataSource::create(['geocodio_api_key' => 'geo-key']);
         GeoRegion::factory()->create(['slug' => 'arlington-box']);
 
         $this->user = User::factory()->create();
@@ -297,9 +297,9 @@ class RegionContainsApiTest extends TestCase
         $this->withToken($this->token())->get(self::URL.'?address=x')->assertServiceUnavailable();
     }
 
-    public function test_geocodio_switched_off_is_503(): void
+    public function test_a_removed_geocodio_key_is_503(): void
     {
-        DataSource::query()->update(['geocodio_enabled' => false]);
+        DataSource::query()->update(['geocodio_api_key' => null]);
         Http::fake();
 
         $this->withToken($this->token())->get(self::URL.'?address=x')->assertServiceUnavailable();

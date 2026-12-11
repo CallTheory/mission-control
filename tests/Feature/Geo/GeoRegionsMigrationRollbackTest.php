@@ -26,9 +26,7 @@ class GeoRegionsMigrationRollbackTest extends TestCase
 
     public function test_up_creates_every_column_the_feature_reads(): void
     {
-        foreach (['geocodio_api_key', 'geocodio_enabled'] as $column) {
-            $this->assertTrue(Schema::hasColumn('data_sources', $column), "missing column {$column}");
-        }
+        $this->assertTrue(Schema::hasColumn('data_sources', 'geocodio_api_key'));
 
         foreach ([
             'provider', 'country', 'query_hash', 'latitude', 'longitude', 'formatted_address',
@@ -56,7 +54,6 @@ class GeoRegionsMigrationRollbackTest extends TestCase
         $this->assertFalse(Schema::hasTable('geocode_cache'));
         $this->assertFalse(Schema::hasTable('geo_regions'));
         $this->assertFalse(Schema::hasColumn('data_sources', 'geocodio_api_key'));
-        $this->assertFalse(Schema::hasColumn('data_sources', 'geocodio_enabled'));
 
         $this->artisan('migrate')->assertSuccessful();
 

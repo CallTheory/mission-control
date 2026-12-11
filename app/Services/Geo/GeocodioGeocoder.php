@@ -53,17 +53,13 @@ class GeocodioGeocoder implements Geocoder
 
     public function __construct(
         private readonly ?string $apiKey,
-        private readonly bool $enabled = true,
     ) {}
 
     public static function fromDataSource(): self
     {
         $datasource = DataSource::first();
 
-        return new self(
-            $datasource?->geocodio_api_key,
-            (bool) $datasource?->geocodio_enabled,
-        );
+        return new self($datasource?->geocodio_api_key);
     }
 
     public function name(): string
@@ -80,10 +76,6 @@ class GeocodioGeocoder implements Geocoder
     {
         if (! $this->configured()) {
             throw new GeocoderUnavailableException('No Geocodio API key is configured. Add one under System → Integrations → Geocodio.');
-        }
-
-        if (! $this->enabled) {
-            throw new GeocoderUnavailableException('Geocodio lookups are switched off. Turn on Address lookups under System → Integrations → Geocodio.');
         }
 
         $address = trim($address);

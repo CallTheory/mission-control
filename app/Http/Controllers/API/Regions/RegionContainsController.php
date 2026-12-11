@@ -33,7 +33,7 @@ use Laravel\Sanctum\PersonalAccessToken;
  *   404  no active region with that slug, or map regions are switched off
  *   422  address not found, or found less precisely than the region requires
  *   429  rate limited
- *   503  Geocodio not configured, switched off, rejected the key, or did not answer
+ *   503  no Geocodio key stored, Geocodio rejected the key, or did not answer
  *
  * A token is always required, whatever System -> API Gateway says about tokens:
  * an open endpoint would let anyone spend the customer's Geocodio lookups.

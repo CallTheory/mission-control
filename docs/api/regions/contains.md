@@ -47,7 +47,7 @@ script sees the status code alone, so each failure has its own code. Branch on t
 | **404** | No active region with that script name, or Map Regions is switched off | Configuration: check the region's script name and that it is active |
 | **422** | The address could not be found, or only to a city, postal code, county or state, or less precisely than the region's **minimum match** | Ask the caller to confirm the address, then try again |
 | **429** | More than 60 checks a minute from this token | Wait and retry, or fall back to the manual process |
-| **503** | Address lookup unavailable: Geocodio not configured or switched off, key rejected, daily lookup limit reached, or Geocodio down or slow | Fall back to the manual process. Asking the caller again will not help |
+| **503** | Address lookup unavailable: no Geocodio key stored, key rejected, daily lookup limit reached, or Geocodio down or slow | Fall back to the manual process. Asking the caller again will not help |
 
 422 and 503 are kept apart on purpose: 422 means *the address* is the problem, 503 means
 *the lookup* is.

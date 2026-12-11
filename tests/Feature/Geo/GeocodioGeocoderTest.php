@@ -214,21 +214,9 @@ class GeocodioGeocoderTest extends TestCase
         }
     }
 
-    public function test_switched_off_is_unavailable_without_calling_geocodio(): void
+    public function test_from_data_source_reads_the_stored_key(): void
     {
-        Http::fake();
-
-        try {
-            (new GeocodioGeocoder('test-key', enabled: false))->geocode('1109 N Highland St, Arlington VA');
-            $this->fail('Expected GeocoderUnavailableException.');
-        } catch (GeocoderUnavailableException) {
-            Http::assertNothingSent();
-        }
-    }
-
-    public function test_from_data_source_reads_the_stored_key_and_switch(): void
-    {
-        DataSource::create(['geocodio_api_key' => 'stored-key', 'geocodio_enabled' => true]);
+        DataSource::create(['geocodio_api_key' => 'stored-key']);
         Http::fake([self::URL => Http::response(self::geocodioBody())]);
 
         GeocodioGeocoder::fromDataSource()->geocode('1109 N Highland St, Arlington VA');

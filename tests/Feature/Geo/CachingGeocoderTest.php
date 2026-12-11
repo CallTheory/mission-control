@@ -144,7 +144,7 @@ class CachingGeocoderTest extends TestCase
 
     public function test_the_container_hands_out_the_cached_geocodio_lookup(): void
     {
-        DataSource::create(['geocodio_api_key' => 'stored-key', 'geocodio_enabled' => true]);
+        DataSource::create(['geocodio_api_key' => 'stored-key']);
         Http::fake([self::URL => Http::response($this->okResponse())]);
 
         $geocoder = app(Geocoder::class);

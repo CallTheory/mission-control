@@ -46,7 +46,7 @@ class RegionScreensTest extends TestCase
         $this->team = $this->createSeededTeam();
         $this->admin = $this->createUserWithRole($this->team, 'admin');
 
-        DataSource::create(['geocodio_api_key' => 'geo-key', 'geocodio_enabled' => true]);
+        DataSource::create(['geocodio_api_key' => 'geo-key']);
     }
 
     /** A supervisor who has been given regions.view only. */

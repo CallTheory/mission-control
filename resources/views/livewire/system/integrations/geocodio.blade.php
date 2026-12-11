@@ -7,15 +7,16 @@
 
     @if($this->isConfigured())
         <div class="px-2 py-1 flex flex-wrap items-center gap-2 text-xs">
-            @if($this->isEnabled())
-                <span class="text-success">Address lookups enabled</span>
-            @else
-                <span class="text-muted">Configured, lookups off</span>
-            @endif
+            <span class="text-success">Address lookups enabled</span>
 
             <button type="button" wire:click="testConnection" wire:loading.attr="disabled"
                     class="text-info hover:underline disabled:opacity-50">
                 test
+            </button>
+
+            <button type="button" wire:click="mountAction('removeKey')"
+                    class="text-danger hover:underline">
+                remove key
             </button>
         </div>
 

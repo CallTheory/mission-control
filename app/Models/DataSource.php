@@ -49,7 +49,6 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $azure_client_secret
  * @property bool $azure_enabled
  * @property string|null $geocodio_api_key
- * @property bool $geocodio_enabled
  */
 class DataSource extends Model
 {
@@ -95,7 +94,6 @@ class DataSource extends Model
             'ringcentral_enabled' => 'boolean',
             'mfax_enabled' => 'boolean',
             'azure_enabled' => 'boolean',
-            'geocodio_enabled' => 'boolean',
 
             // Credentials: encrypted at rest, transparent to callers. Callers must
             // read/write PLAINTEXT — do NOT wrap these in encrypt()/decrypt().
