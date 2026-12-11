@@ -142,7 +142,8 @@ Bring-your-own-key address lookups for the United States and Canada. Sign up at
 and bills beyond that; lookups that find nothing are not billed.
 
 - **API Key** — your Geocodio key
-- **Address lookups** — when off, the key stays stored but no addresses are sent
+- **Address lookups** — when off, the key stays stored but no addresses are sent, and
+  every region check returns 503. Saving the first key turns this on automatically
 
 The tile's **test** link looks up a fixed address (the White House) with the stored key.
 That separates an invalid key or a used-up daily limit from a problem with the

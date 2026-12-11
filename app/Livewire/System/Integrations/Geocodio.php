@@ -16,6 +16,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -87,6 +88,24 @@ class Geocodio extends Component implements HasActions, HasSchemas
                 ->label('Address lookups')
                 ->helperText('When off, the key stays stored but no addresses are sent to Geocodio.'),
         ];
+    }
+
+    /**
+     * Turns lookups on the first time a key is saved, so a fresh setup is not
+     * silently left switched off (every region check would get a 503). Saving
+     * again with a key already stored leaves the toggle as set.
+     */
+    protected function persistSettings(array $data): Model
+    {
+        $wasConfigured = DataSource::firstOrNew()->geocodio_api_key !== null;
+
+        $datasource = $this->persistDataSourceSettings($data);
+
+        if (! $wasConfigured && filled($data['geocodio_api_key'] ?? null)) {
+            $datasource->forceFill(['geocodio_enabled' => true])->save();
+        }
+
+        return $datasource;
     }
 
     public function isConfigured(): bool

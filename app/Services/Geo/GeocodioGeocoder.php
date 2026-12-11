@@ -79,11 +79,11 @@ class GeocodioGeocoder implements Geocoder
     public function geocode(string $address, string $country = 'US'): GeocodeResult
     {
         if (! $this->configured()) {
-            throw new GeocoderUnavailableException('No Geocodio API key is configured.');
+            throw new GeocoderUnavailableException('No Geocodio API key is configured. Add one under System → Integrations → Geocodio.');
         }
 
         if (! $this->enabled) {
-            throw new GeocoderUnavailableException('Geocodio lookups are switched off.');
+            throw new GeocoderUnavailableException('Geocodio lookups are switched off. Turn on Address lookups under System → Integrations → Geocodio.');
         }
 
         $address = trim($address);

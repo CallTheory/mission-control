@@ -64,6 +64,32 @@ class GeocodioIntegrationTest extends TestCase
         $this->assertFalse($datasource->geocodio_enabled);
     }
 
+    public function test_saving_the_first_key_turns_lookups_on(): void
+    {
+        Livewire::test(Geocodio::class)
+            ->callAction('configure', [
+                'geocodio_api_key' => 'geo-key-123',
+                'geocodio_enabled' => false,
+            ]);
+
+        $this->assertTrue(DataSource::sole()->geocodio_enabled);
+    }
+
+    public function test_saving_a_new_key_over_a_stored_one_leaves_the_toggle_alone(): void
+    {
+        DataSource::create(['geocodio_api_key' => 'original-key', 'geocodio_enabled' => false]);
+
+        Livewire::test(Geocodio::class)
+            ->callAction('configure', [
+                'geocodio_api_key' => 'replacement-key',
+                'geocodio_enabled' => false,
+            ]);
+
+        $datasource = DataSource::sole();
+        $this->assertSame('replacement-key', $datasource->geocodio_api_key);
+        $this->assertFalse($datasource->geocodio_enabled);
+    }
+
     public function test_the_stored_key_is_never_rendered(): void
     {
         DataSource::create(['geocodio_api_key' => 'original-key']);
