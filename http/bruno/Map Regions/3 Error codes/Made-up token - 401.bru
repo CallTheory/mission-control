@@ -1,0 +1,26 @@
+meta {
+  name: Made-up token - 401
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text
+  body: none
+  auth: bearer
+}
+
+params:query {
+  address: {{insideAddress}}
+  format: text
+}
+
+auth:bearer {
+  token: 999|not-a-real-token
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}

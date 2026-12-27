@@ -1,0 +1,25 @@
+meta {
+  name: Inside (text) - 200 with 1
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text
+  body: none
+  auth: inherit
+}
+
+params:query {
+  address: {{insideAddress}}
+  format: text
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("body is 1", function () {
+    expect(String(res.getBody()).trim()).to.equal("1");
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: City only - 422
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/regions/area/{{region}}/contains?address={{cityOnlyAddress}}&format=text
+  body: none
+  auth: inherit
+}
+
+params:query {
+  address: {{cityOnlyAddress}}
+  format: text
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.getStatus()).to.equal(422);
+  });
+}
+
+docs {
+  Not cached, so each run costs one Geocodio lookup.
+}

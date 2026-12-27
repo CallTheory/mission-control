@@ -1,0 +1,30 @@
+meta {
+  name: Token without regions-check - 403
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text
+  body: none
+  auth: bearer
+}
+
+params:query {
+  address: {{insideAddress}}
+  format: text
+}
+
+auth:bearer {
+  token: {{tokenWithoutPermission}}
+}
+
+tests {
+  test("status 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+docs {
+  Needs tokenWithoutPermission: any valid token WITHOUT the regions:check permission.
+}

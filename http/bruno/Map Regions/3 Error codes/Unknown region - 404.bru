@@ -1,0 +1,22 @@
+meta {
+  name: Unknown region - 404
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/regions/area/no-such-region-xyz/contains?address={{insideAddress}}&format=text
+  body: none
+  auth: inherit
+}
+
+params:query {
+  address: {{insideAddress}}
+  format: text
+}
+
+tests {
+  test("status 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

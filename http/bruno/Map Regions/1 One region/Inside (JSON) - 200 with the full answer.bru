@@ -1,0 +1,26 @@
+meta {
+  name: Inside (JSON) - 200 with the full answer
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  address: {{insideAddress}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("JSON answer", function () {
+    const body = res.getBody();
+    expect(body.inside).to.equal(true);
+    expect(body).to.have.all.keys("inside", "region", "matched_address", "latitude", "longitude", "precision", "distance_to_edge_m");
+  });
+}

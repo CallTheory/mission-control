@@ -1,0 +1,22 @@
+meta {
+  name: Unknown format - 400
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=xml
+  body: none
+  auth: inherit
+}
+
+params:query {
+  address: {{insideAddress}}
+  format: xml
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

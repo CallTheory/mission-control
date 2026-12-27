@@ -1,0 +1,21 @@
+meta {
+  name: Missing address - 400
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/regions/area/{{region}}/contains?format=text
+  body: none
+  auth: inherit
+}
+
+params:query {
+  format: text
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
