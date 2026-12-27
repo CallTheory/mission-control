@@ -12,7 +12,7 @@ neither.
 
 - [Recent Caller](../api/agents/recent-caller.md) — `POST /api/agents/recent-caller/{clientNumber}`
 - [Inbound Email](../api/agents/inbound-email.md) — view and forward inbound email
-- [Region Contains](../api/regions/contains.md) — `GET|POST /api/regions/{region}/contains`, is an
+- [Region Contains](../api/regions/contains.md) — `GET|POST /api/regions/area/{region}/contains`, is an
   address inside a [map region](../system/geo-regions.md)? Always requires a token with the
   `regions:check` permission
 - **Me** — `GET /api/me` returns the authenticated user. Requires an API token; useful for

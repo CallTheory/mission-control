@@ -3,10 +3,15 @@
 ## Overview
 
 Answers one question for an Intelligent Series script: **is this address inside this map
-region?** Regions are drawn and managed at [System → Map Regions](../../system/geo-regions.md);
+region**, or **inside any of this client's regions?** Regions are drawn and managed at [System → Map Regions](../../system/geo-regions.md);
 addresses are looked up with your own [Geocodio](../../system/integrations.md#geocodio) key.
 
-> **Endpoint**: `GET` or `POST` `/api/regions/{region}/contains`
+> **Endpoints**
+>
+> - One region: `GET` or `POST` `/api/regions/area/{region}/contains`
+> - A client's regions: `GET` or `POST` `/api/regions/client/{clientNumber}/contains`
+
+Both take the same parameters, need the same token and answer with the same status codes.
 
 ## Authentication
 
@@ -25,7 +30,8 @@ Send the token as `Authorization: Bearer <token>`.
 
 | Parameter | Required | Type | Details |
 |-----------|----------|------|---------|
-| `region` | **Required** | `String` | In the URL: the region's **script name**, e.g. `north-dispatch-zone` |
+| `region` | **Required** (one region) | `String` | In the URL: the region's **script name**, e.g. `north-dispatch-zone` |
+| `clientNumber` | **Required** (by client) | `String` | In the URL: an Intelligent Series client number, digits only, e.g. `1234`. Every active region tagged with it is checked |
 | `address` | **Required** | `String` | Query string or `POST` field. The full street address, up to 500 characters |
 | `format` | *Optional* | `String` | `json` (default) or `text` |
 
@@ -44,8 +50,8 @@ script sees the status code alone, so each failure has its own code. Branch on t
 | **400** | `address` missing or blank, or an unknown `format` | Script bug: fix the script |
 | **401** | No token, or the token is invalid or revoked | Configuration: fix the token |
 | **403** | Token lacks `regions:check`, or the caller's IP is not on the whitelist | Configuration: fix the token or whitelist |
-| **404** | No active region with that script name, or Map Regions is switched off | Configuration: check the region's script name and that it is active |
-| **422** | The address could not be found, or only to a city, postal code, county or state, or less precisely than the region's **minimum match** | Ask the caller to confirm the address, then try again |
+| **404** | No active region with that script name, no active region tagged with that client number, or Map Regions is switched off | Configuration: check the region's script name and that it is active |
+| **422** | The address could not be found, or only to a city, postal code, county or state, or less precisely than the region's **minimum match** (by client: see [below](#by-client-number)) | Ask the caller to confirm the address, then try again |
 | **429** | More than 60 checks a minute from this token | Wait and retry, or fall back to the manual process |
 | **503** | Address lookup unavailable: no Geocodio key stored, key rejected, daily lookup limit reached, or Geocodio down or slow | Fall back to the manual process. Asking the caller again will not help |
 
@@ -82,7 +88,45 @@ a script.
 > building. If `distance_to_edge_m` is small (under about 50 m), consider confirming with
 > the caller rather than relying on `inside` alone.
 
+### By client number
+
+`/api/regions/client/{clientNumber}/contains` checks the address against every **active**
+region whose **Client numbers** include `clientNumber`:
+
+- Inside **any** of them is a `1` / `"inside": true`.
+- Outside all of them is a `0` / `"inside": false`.
+- **422** if the address is outside every region that accepted the match while another
+  of the client's regions refused it as less precise than its minimum match, since the
+  address might be in that one. If any region contains the address, the answer is inside
+  whatever the others said.
+
+The address is looked up once per country, however many regions the client has. The JSON
+body adds `client` and `regions`:
+
+```json
+{
+    "inside": true,
+    "client": "1234",
+    "regions": ["north-dispatch-zone"],
+    "region": "north-dispatch-zone",
+    "matched_address": "1109 N Highland St, Arlington, VA 22201",
+    "latitude": 38.886665,
+    "longitude": -77.094733,
+    "precision": "rooftop",
+    "distance_to_edge_m": 412.6
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `regions` | Every one of the client's regions the address is inside; empty when outside |
+| `region` | The region `distance_to_edge_m` refers to: when inside, the one the address is deepest in; when outside, the nearest |
+
 ## Examples
+
+Ready-made requests for every case below, including each error code, are in the
+repository's `http/` folder as a [Bruno](https://www.usebruno.com/) collection, a Postman
+collection, and a `.http` file. See `http/README.md`.
 
 | Value | Example |
 |-------|---------|
@@ -92,7 +136,7 @@ a script.
 ### Text answer
 
 ```curl
-curl --get 'https://mc.yourdomain.tld/api/regions/north-dispatch-zone/contains' \
+curl --get 'https://mc.yourdomain.tld/api/regions/area/north-dispatch-zone/contains' \
 --header 'Authorization: Bearer MISSION_CONTROL_API_TOKEN' \
 --data-urlencode 'address=1109 N Highland St, Arlington, VA 22201' \
 --data-urlencode 'format=text'
@@ -102,10 +146,19 @@ curl --get 'https://mc.yourdomain.tld/api/regions/north-dispatch-zone/contains' 
 1
 ```
 
+### By client number
+
+```curl
+curl --get 'https://mc.yourdomain.tld/api/regions/client/1234/contains' \
+--header 'Authorization: Bearer MISSION_CONTROL_API_TOKEN' \
+--data-urlencode 'address=1109 N Highland St, Arlington, VA 22201' \
+--data-urlencode 'format=text'
+```
+
 ### JSON answer, posted as form fields
 
 ```curl
-curl --location --request POST 'https://mc.yourdomain.tld/api/regions/north-dispatch-zone/contains' \
+curl --location --request POST 'https://mc.yourdomain.tld/api/regions/area/north-dispatch-zone/contains' \
 --header 'Authorization: Bearer MISSION_CONTROL_API_TOKEN' \
 --form 'address="1109 N Highland St, Arlington, VA 22201"'
 ```
@@ -113,6 +166,8 @@ curl --location --request POST 'https://mc.yourdomain.tld/api/regions/north-disp
 ## In an Intelligent Series script
 
 1. Call the endpoint with `format=text`, passing the address field the agent filled in.
+   Use the client endpoint when the account's service area is (or may become) several
+   regions; adding a region to it is then just tagging it, with no script change.
 2. Branch on the HTTP status code:
    - **200**: branch again on the body, `1` or `0`.
    - **422**: prompt the agent to confirm or correct the address with the caller and call

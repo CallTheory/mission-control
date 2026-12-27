@@ -5,16 +5,18 @@ address inside the north dispatch zone?* Regions are drawn here, and scripts che
 addresses against them with the [Region Contains API](../api/regions/contains.md).
 
 Regions belong to the whole installation, not to a team, like the
-[WCTP Gateway](wctp-gateway.md). Each one can be tagged with the Intelligent Series client
-numbers it is used for, but that is only for finding it in the list. It does not limit
-which scripts may use it.
+[WCTP Gateway](wctp-gateway.md). A script can check one region by its script name, or a
+client's whole service area: tag regions with Intelligent Series client numbers, and a
+check by client number asks *is this address inside any of this client's regions?* Tags do
+not limit which scripts may use a region; any script with a token can still check it by
+name.
 
 ## Setup
 
 1. **Turn the feature on.** System → General → System Features → **Map Regions**. While it
    is off, the pages and the API both answer 404.
-2. **Add a Geocodio key.** System → [Integrations](integrations.md#geocodio) → Geocodio. Use
-   the tile's **test** link to confirm the key works.
+2. **Add a Geocodio key.** System → [Integrations](integrations.md#geocodio) → Geocodio. Once
+   a region exists, its **Test address** action confirms the key works.
 3. **Make sure the API Gateway is on**, since the region API is one of its endpoints.
    See [API Gateway](api-gateway.md).
 4. **Give people access.** The Administrator and Technical roles have both capabilities by
@@ -38,7 +40,7 @@ System → Map Regions → **New Region**.
 |-------|-------|
 | **Name** | For people |
 | **Script name** | What scripts put in the URL: lowercase letters, numbers and dashes, e.g. `north-dispatch-zone`. It is filled in from the name until you edit it. Renaming it breaks scripts that use the old name |
-| **Client numbers** | Optional, for finding the region in the list |
+| **Client numbers** | Optional. Makes the region part of each client's service area for [checks by client](../api/regions/contains.md#by-client-number), and lets you find it in the list |
 | **Country** | United States or Canada: where addresses are looked up |
 | **Minimum match** | The least precise address match accepted (see below) |
 | **Active** | Scripts asking about an inactive region get a 404 |
@@ -118,3 +120,14 @@ Limits worth knowing:
 - Regions that cross the 180° meridian (only the far western Aleutian Islands) are not
   supported.
 - A point exactly on a boundary counts as inside.
+
+### Checking by client number
+
+The address is looked up once per country among the client's active regions (not once per
+region) and tested against each of them:
+
+- Inside **any** region: the answer is inside, even if another of the client's regions
+  refused the match as less precise than its minimum.
+- Outside every region that accepted the match, while another region refused it: 422. The
+  address might be in the region that refused it, so the script should confirm it.
+- Outside every region, all of which accepted the match: outside.

@@ -21,7 +21,7 @@ use Livewire\Livewire;
 class JetstreamServiceProvider extends ServiceProvider
 {
     /**
-     * API token permission required by /api/regions/{slug}/contains. Must be granted
+     * API token permission required by /api/regions/area/{slug}/contains. Must be granted
      * to a token explicitly; see RegionContainsController.
      */
     public const REGIONS_CHECK_PERMISSION = 'regions:check';
