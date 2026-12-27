@@ -144,13 +144,13 @@ and bills beyond that; lookups that find nothing are not billed.
 - **API Key** — your Geocodio key. Once a key is stored, address lookups are on.
   Leave the field blank when saving to keep the stored key.
 
-To stop sending addresses to Geocodio, use **remove key** on the tile. Region checks
+To stop sending addresses to Geocodio, open the tile and use **Remove key**. Region checks
 then return 503, except for addresses already in the lookup cache, until a key is added
 again. To switch off map regions entirely, turn off the **Map Regions** system feature.
 
-The tile's **test** link looks up a fixed address (the White House) with the stored key.
-That separates an invalid key or a used-up daily limit from a problem with the
-addresses your scripts send.
+To confirm the key works, use **Test address** on a region at System → Map Regions. A 503
+there means the key was rejected or the daily limit is used up; a 422 means the address
+itself could not be located.
 
 Successful lookups are cached for 90 days, keyed by a hash of the address, so a repeated
 address costs no lookup. Expired entries are pruned daily. Failed lookups are never

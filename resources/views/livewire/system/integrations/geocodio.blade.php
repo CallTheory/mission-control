@@ -6,27 +6,7 @@
     </button>
 
     @if($this->isConfigured())
-        <div class="px-2 py-1 flex flex-wrap items-center gap-2 text-xs">
-            <span class="text-success">Address lookups enabled</span>
-
-            <button type="button" wire:click="testConnection" wire:loading.attr="disabled"
-                    class="text-info hover:underline disabled:opacity-50">
-                test
-            </button>
-
-            <button type="button" wire:click="mountAction('removeKey')"
-                    class="text-danger hover:underline">
-                remove key
-            </button>
-        </div>
-
-        @if($testResult)
-            <p class="px-2 pb-1 text-xs text-success">{{ $testResult }}</p>
-        @endif
-
-        @if($testError)
-            <p class="px-2 pb-1 text-xs text-danger">{{ $testError }}</p>
-        @endif
+        <p class="px-2 py-1 text-xs text-success">Address lookups enabled</p>
     @endif
 
     <x-filament-actions::modals />
