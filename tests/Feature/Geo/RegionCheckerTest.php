@@ -24,6 +24,7 @@ class RegionCheckerTest extends TestCase
      * A geocoder answering from a fixed table; anything not listed is not found.
      *
      * @param  array<string, GeocodeResult|\Throwable>  $answers
+     * @return Geocoder&object{calls: list<array{string, string}>}
      */
     private function geocoder(array $answers): Geocoder
     {
@@ -171,5 +172,110 @@ class RegionCheckerTest extends TestCase
         GeoRegion::factory()->inactive()->create(['slug' => 'off']);
 
         $this->assertSame(['on'], GeoRegion::query()->active()->pluck('slug')->all());
+    }
+
+    // checkAny(): a client's regions -----------------------------------------------
+
+    /** A second box, east of the factory one: lng -77.07 to -77.05. */
+    private static function eastBox(): array
+    {
+        return ['type' => 'MultiPolygon', 'coordinates' => [[[
+            [-77.0700, 38.8800], [-77.0500, 38.8800], [-77.0500, 38.8900], [-77.0700, 38.8900], [-77.0700, 38.8800],
+        ]]]];
+    }
+
+    public function test_check_any_is_inside_when_any_region_contains_the_address(): void
+    {
+        $west = GeoRegion::factory()->create(['slug' => 'west']);
+        $east = GeoRegion::factory()->create(['slug' => 'east', 'geometry' => self::eastBox()]);
+        $checker = new RegionChecker($this->geocoder(['x' => self::at(38.885, -77.06)]));
+
+        $result = $checker->checkAny([$west, $east], 'x', '1234');
+
+        $this->assertTrue($result->inside());
+        $array = $result->toArray();
+        $this->assertSame('1234', $array['client']);
+        $this->assertSame(['east'], $array['regions']);
+        $this->assertSame('east', $array['region']);
+        $this->assertSame('rooftop', $array['precision']);
+    }
+
+    public function test_check_any_outside_every_region_names_the_nearest(): void
+    {
+        $west = GeoRegion::factory()->create(['slug' => 'west']);
+        $east = GeoRegion::factory()->create(['slug' => 'east', 'geometry' => self::eastBox()]);
+        // Just east of the east box.
+        $checker = new RegionChecker($this->geocoder(['x' => self::at(38.885, -77.045)]));
+
+        $result = $checker->checkAny([$west, $east], 'x', '1234');
+
+        $this->assertFalse($result->inside());
+        $this->assertSame([], $result->toArray()['regions']);
+        $this->assertSame('east', $result->toArray()['region']);
+        $this->assertEqualsWithDelta(433, $result->toArray()['distance_to_edge_m'], 3);
+    }
+
+    public function test_check_any_reports_the_region_it_is_deepest_in_when_regions_overlap(): void
+    {
+        $big = GeoRegion::factory()->create(['slug' => 'big', 'geometry' => ['type' => 'MultiPolygon', 'coordinates' => [[[
+            [-77.2, 38.8], [-77.0, 38.8], [-77.0, 39.0], [-77.2, 39.0], [-77.2, 38.8],
+        ]]]]]);
+        $small = GeoRegion::factory()->create(['slug' => 'small']);
+        $checker = new RegionChecker($this->geocoder(['x' => self::at(38.885, -77.09)]));
+
+        $array = $checker->checkAny([$small, $big], 'x', '1')->toArray();
+
+        $this->assertSame(['small', 'big'], $array['regions']);
+        $this->assertSame('big', $array['region']);
+    }
+
+    public function test_check_any_inside_one_region_beats_another_refusing_the_precision(): void
+    {
+        $strict = GeoRegion::factory()->create(['min_precision' => GeocodePrecision::Rooftop, 'geometry' => self::eastBox()]);
+        $loose = GeoRegion::factory()->create(['min_precision' => GeocodePrecision::Address]);
+        $checker = new RegionChecker($this->geocoder(['x' => self::at(38.885, -77.09, GeocodePrecision::Address)]));
+
+        $this->assertTrue($checker->checkAny([$strict, $loose], 'x', '1')->inside());
+    }
+
+    public function test_check_any_will_not_say_outside_while_a_region_refused_the_precision(): void
+    {
+        // Outside the loose region; the strict one might contain it but cannot tell.
+        $strict = GeoRegion::factory()->create(['min_precision' => GeocodePrecision::Rooftop, 'geometry' => self::eastBox()]);
+        $loose = GeoRegion::factory()->create(['min_precision' => GeocodePrecision::Address]);
+        $checker = new RegionChecker($this->geocoder(['x' => self::at(38.885, -77.06, GeocodePrecision::Address)]));
+
+        $this->expectException(AddressTooImpreciseException::class);
+        $checker->checkAny([$strict, $loose], 'x', '1');
+    }
+
+    public function test_check_any_looks_the_address_up_once_per_country(): void
+    {
+        $regions = [
+            GeoRegion::factory()->create(),
+            GeoRegion::factory()->create(['geometry' => self::eastBox()]),
+            GeoRegion::factory()->create(['country' => 'CA']),
+        ];
+        $geocoder = $this->geocoder(['x' => self::at(38.95, -77.09)]);
+
+        (new RegionChecker($geocoder))->checkAny($regions, 'x', '1');
+
+        $this->assertSame([['x', 'US'], ['x', 'CA']], $geocoder->calls);
+    }
+
+    public function test_check_any_not_found_anywhere_is_not_found(): void
+    {
+        $checker = new RegionChecker($this->geocoder([]));
+
+        $this->expectException(AddressNotFoundException::class);
+        $checker->checkAny([GeoRegion::factory()->create(), GeoRegion::factory()->create()], 'nowhere', '1');
+    }
+
+    public function test_check_any_geocoder_failures_pass_through(): void
+    {
+        $checker = new RegionChecker($this->geocoder(['x' => new GeocoderUnavailableException('down')]));
+
+        $this->expectException(GeocoderUnavailableException::class);
+        $checker->checkAny([GeoRegion::factory()->create()], 'x', '1');
     }
 }

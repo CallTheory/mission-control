@@ -1,0 +1,15 @@
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Map Regions API: docs/api/regions/contains.md
+
+  Pick the Local environment, then set token (a token with the regions:check
+  permission), region and client. Each new address costs one Geocodio lookup;
+  repeats come from the 90-day cache.
+}

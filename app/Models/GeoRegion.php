@@ -9,6 +9,7 @@ use App\Services\Geo\Exceptions\InvalidGeometryException;
 use App\Services\Geo\RegionGeometry;
 use Database\Factories\GeoRegionFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -77,6 +78,30 @@ class GeoRegion extends Model
     public function scopeActive(Builder $query): void
     {
         $query->where('is_active', true);
+    }
+
+    /**
+     * The active regions tagged with an Intelligent Series client number: the
+     * client's service area, as scripts check it by client.
+     *
+     * Matched in PHP rather than with a JSON query so it behaves the same on every
+     * database; an installation has tens of regions, not thousands.
+     *
+     * @return Collection<int, GeoRegion>
+     */
+    public static function activeForClient(string $clientNumber): Collection
+    {
+        return self::query()
+            ->active()
+            ->whereNotNull('client_numbers')
+            ->orderBy('slug')
+            ->get()
+            ->filter(fn (GeoRegion $region): bool => in_array(
+                $clientNumber,
+                array_map('strval', $region->client_numbers ?? []),
+                true,
+            ))
+            ->values();
     }
 
     /**

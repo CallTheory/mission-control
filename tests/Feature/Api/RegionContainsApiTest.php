@@ -27,7 +27,7 @@ class RegionContainsApiTest extends TestCase
 
     private const GEOCODIO = 'https://api.geocod.io/v2.2/geocode*';
 
-    private const URL = '/api/regions/arlington-box/contains';
+    private const URL = '/api/regions/area/arlington-box/contains';
 
     private User $user;
 
@@ -220,14 +220,19 @@ class RegionContainsApiTest extends TestCase
 
     public function test_an_unknown_region_is_404(): void
     {
-        $this->withToken($this->token())->get('/api/regions/nope/contains?address=x')->assertNotFound();
+        $this->withToken($this->token())->get('/api/regions/area/nope/contains?address=x')->assertNotFound();
+    }
+
+    public function test_the_old_path_without_area_is_gone(): void
+    {
+        $this->withToken($this->token())->get('/api/regions/arlington-box/contains?address=x')->assertNotFound();
     }
 
     public function test_an_inactive_region_is_404(): void
     {
         GeoRegion::factory()->inactive()->create(['slug' => 'paused']);
 
-        $this->withToken($this->token())->get('/api/regions/paused/contains?address=x')->assertNotFound();
+        $this->withToken($this->token())->get('/api/regions/area/paused/contains?address=x')->assertNotFound();
     }
 
     public function test_a_deleted_region_is_404(): void

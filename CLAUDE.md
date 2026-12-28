@@ -148,7 +148,9 @@ php artisan db:seed
   (`app/Services/Mcp/OAuth`) that issues Sanctum tokens confined to the MCP endpoint —
   see `docs/utilities/mcp-server.md`
 - **Map Regions**: admin-drawn polygons that IS scripts query via
-  `/api/regions/{slug}/contains` (token with `regions:check` always required). Addresses
+  `/api/regions/area/{slug}/contains`, or `/api/regions/client/{clientNumber}/contains` for
+  every active region tagged with that client (inside any = yes); a token with
+  `regions:check` is always required. Addresses
   are geocoded with the customer's own Geocodio key (`App\Services\Geo`); the
   point-in-polygon test is local PHP (`RegionGeometry`), not database spatial types. Errors
   are distinct status codes because IS scripts cannot read non-200 bodies — see

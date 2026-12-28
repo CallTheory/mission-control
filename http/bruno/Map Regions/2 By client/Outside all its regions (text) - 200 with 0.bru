@@ -1,0 +1,25 @@
+meta {
+  name: Outside all its regions (text) - 200 with 0
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/regions/client/{{client}}/contains?address={{outsideAddress}}&format=text
+  body: none
+  auth: inherit
+}
+
+params:query {
+  address: {{outsideAddress}}
+  format: text
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("body is 0", function () {
+    expect(String(res.getBody()).trim()).to.equal("0");
+  });
+}

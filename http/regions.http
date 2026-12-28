@@ -19,9 +19,11 @@
 @insideAddress = 123%20Main%20St,%20Springfield,%20IL%2062701
 @outsideAddress = 456%20Oak%20Ave,%20Chicago,%20IL%2060601
 @cityOnlyAddress = Springfield,%20IL
+# A client number tagged on one or more active regions (Client numbers field).
+@client = 1234
 
 ### Inside (text): 200 with 1
-GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=text
+GET {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text
 Authorization: Bearer {{token}}
 
 > {%
@@ -32,7 +34,7 @@ Authorization: Bearer {{token}}
 %}
 
 ### Outside (text): 200 with 0
-GET {{baseUrl}}/api/regions/{{region}}/contains?address={{outsideAddress}}&format=text
+GET {{baseUrl}}/api/regions/area/{{region}}/contains?address={{outsideAddress}}&format=text
 Authorization: Bearer {{token}}
 
 > {%
@@ -43,7 +45,7 @@ Authorization: Bearer {{token}}
 %}
 
 ### Inside (JSON): 200 with the full answer
-GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}
+GET {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}
 Authorization: Bearer {{token}}
 
 > {%
@@ -57,7 +59,7 @@ Authorization: Bearer {{token}}
 %}
 
 ### Inside (POST): same answer as GET
-POST {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=text
+POST {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text
 Authorization: Bearer {{token}}
 
 > {%
@@ -67,8 +69,55 @@ Authorization: Bearer {{token}}
     });
 %}
 
+### By client, inside one of its regions (text): 200 with 1
+GET {{baseUrl}}/api/regions/client/{{client}}/contains?address={{insideAddress}}&format=text
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("200 with 1", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(String(response.body).trim() === "1", "body " + response.body);
+    });
+%}
+
+### By client, outside all its regions (text): 200 with 0
+GET {{baseUrl}}/api/regions/client/{{client}}/contains?address={{outsideAddress}}&format=text
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("200 with 0", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(String(response.body).trim() === "0", "body " + response.body);
+    });
+%}
+
+### By client (JSON): 200 with the regions it is inside
+GET {{baseUrl}}/api/regions/client/{{client}}/contains?address={{insideAddress}}
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("200 with the full answer", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        var body = response.body;
+        client.assert(body.inside === true, "inside " + body.inside);
+        client.assert(body.regions.length > 0, "regions " + JSON.stringify(body.regions));
+        ["inside", "client", "regions", "region", "matched_address", "latitude", "longitude", "precision", "distance_to_edge_m"]
+            .forEach(function (key) { client.assert(key in body, "missing " + key); });
+    });
+%}
+
+### By client with no regions: 404
+GET {{baseUrl}}/api/regions/client/999999999/contains?address={{insideAddress}}&format=text
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("404", function () {
+        client.assert(response.status === 404, "status " + response.status);
+    });
+%}
+
 ### Missing address: 400
-GET {{baseUrl}}/api/regions/{{region}}/contains?format=text
+GET {{baseUrl}}/api/regions/area/{{region}}/contains?format=text
 Authorization: Bearer {{token}}
 
 > {%
@@ -78,7 +127,7 @@ Authorization: Bearer {{token}}
 %}
 
 ### Unknown format: 400
-GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=xml
+GET {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=xml
 Authorization: Bearer {{token}}
 
 > {%
@@ -88,7 +137,7 @@ Authorization: Bearer {{token}}
 %}
 
 ### No token: 401
-GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=text
+GET {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text
 
 > {%
     client.test("401", function () {
@@ -97,7 +146,7 @@ GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format
 %}
 
 ### Made-up token: 401
-GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=text
+GET {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text
 Authorization: Bearer 999|not-a-real-token
 
 > {%
@@ -107,7 +156,7 @@ Authorization: Bearer 999|not-a-real-token
 %}
 
 ### Token without regions:check: 403 (needs tokenWithoutPermission)
-GET {{baseUrl}}/api/regions/{{region}}/contains?address={{insideAddress}}&format=text
+GET {{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text
 Authorization: Bearer {{tokenWithoutPermission}}
 
 > {%
@@ -117,7 +166,7 @@ Authorization: Bearer {{tokenWithoutPermission}}
 %}
 
 ### Unknown region: 404
-GET {{baseUrl}}/api/regions/no-such-region-xyz/contains?address={{insideAddress}}&format=text
+GET {{baseUrl}}/api/regions/area/no-such-region-xyz/contains?address={{insideAddress}}&format=text
 Authorization: Bearer {{token}}
 
 > {%
@@ -127,7 +176,7 @@ Authorization: Bearer {{token}}
 %}
 
 ### City only: 422 (not cached, so one Geocodio lookup per run)
-GET {{baseUrl}}/api/regions/{{region}}/contains?address={{cityOnlyAddress}}&format=text
+GET {{baseUrl}}/api/regions/area/{{region}}/contains?address={{cityOnlyAddress}}&format=text
 Authorization: Bearer {{token}}
 
 > {%

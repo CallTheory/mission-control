@@ -1,0 +1,25 @@
+meta {
+  name: Inside (POST form fields) - 200 with 1
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/regions/client/{{client}}/contains
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  address: {{insideAddress}}
+  format: text
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("body is 1", function () {
+    expect(String(res.getBody()).trim()).to.equal("1");
+  });
+}

@@ -1,0 +1,780 @@
+{
+  "info": {
+    "_postman_id": "72aee2dd-240e-58e8-8445-08a42a54ebbc",
+    "name": "Mission Control API",
+    "description": "Map Regions API: docs/api/regions/contains.md\n\nImport the environment file too, pick it, and set token (a token with the regions:check permission), region and client. Each new address costs one Geocodio lookup; repeats come from the 90-day cache.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Map Regions",
+      "item": [
+        {
+          "name": "1 One region",
+          "item": [
+            {
+              "name": "Inside (text) - 200 with 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"body is 1\", function () {",
+                      "    pm.expect(pm.response.text().trim()).to.eql(\"1\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "area",
+                    "{{region}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Outside (text) - 200 with 0",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"body is 0\", function () {",
+                      "    pm.expect(pm.response.text().trim()).to.eql(\"0\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/area/{{region}}/contains?address={{outsideAddress}}&format=text",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "area",
+                    "{{region}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{outsideAddress}}"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Inside (JSON) - 200 with the full answer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"JSON answer\", function () {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.inside).to.eql(true);",
+                      "    pm.expect(body).to.have.all.keys(\"inside\", \"region\", \"matched_address\", \"latitude\", \"longitude\", \"precision\", \"distance_to_edge_m\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "area",
+                    "{{region}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Inside (POST form fields) - 200 with 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"body is 1\", function () {",
+                      "    pm.expect(pm.response.text().trim()).to.eql(\"1\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/area/{{region}}/contains",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "area",
+                    "{{region}}",
+                    "contains"
+                  ]
+                },
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text",
+                      "type": "text"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "2 By client",
+          "item": [
+            {
+              "name": "Inside one of its regions (text) - 200 with 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"body is 1\", function () {",
+                      "    pm.expect(pm.response.text().trim()).to.eql(\"1\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/client/{{client}}/contains?address={{insideAddress}}&format=text",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "client",
+                    "{{client}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Outside all its regions (text) - 200 with 0",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"body is 0\", function () {",
+                      "    pm.expect(pm.response.text().trim()).to.eql(\"0\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/client/{{client}}/contains?address={{outsideAddress}}&format=text",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "client",
+                    "{{client}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{outsideAddress}}"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Inside (JSON) - 200 with the regions it is inside",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"JSON answer\", function () {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.inside).to.eql(true);",
+                      "    pm.expect(body.regions.length > 0).to.eql(true);",
+                      "    pm.expect(body).to.have.all.keys(\"inside\", \"client\", \"regions\", \"region\", \"matched_address\", \"latitude\", \"longitude\", \"precision\", \"distance_to_edge_m\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/client/{{client}}/contains?address={{insideAddress}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "client",
+                    "{{client}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Inside (POST form fields) - 200 with 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"body is 1\", function () {",
+                      "    pm.expect(pm.response.text().trim()).to.eql(\"1\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/client/{{client}}/contains",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "client",
+                    "{{client}}",
+                    "contains"
+                  ]
+                },
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text",
+                      "type": "text"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "3 Error codes",
+          "item": [
+            {
+              "name": "Missing address - 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/area/{{region}}/contains?format=text",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "area",
+                    "{{region}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "text"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Unknown format - 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=xml",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "area",
+                    "{{region}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}"
+                    },
+                    {
+                      "key": "format",
+                      "value": "xml"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "No token - 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 401\", function () {",
+                      "    pm.response.to.have.status(401);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "area",
+                    "{{region}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "Made-up token - 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 401\", function () {",
+                      "    pm.response.to.have.status(401);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "area",
+                    "{{region}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "999|not-a-real-token",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Token without regions-check - 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 403\", function () {",
+                      "    pm.response.to.have.status(403);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/area/{{region}}/contains?address={{insideAddress}}&format=text",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "area",
+                    "{{region}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text"
+                    }
+                  ]
+                },
+                "description": "Needs tokenWithoutPermission: any valid token WITHOUT the regions:check permission.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenWithoutPermission}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Unknown region - 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 404\", function () {",
+                      "    pm.response.to.have.status(404);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/area/no-such-region-xyz/contains?address={{insideAddress}}&format=text",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "area",
+                    "no-such-region-xyz",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Client with no regions - 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 404\", function () {",
+                      "    pm.response.to.have.status(404);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/client/999999999/contains?address={{insideAddress}}&format=text",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "client",
+                    "999999999",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{insideAddress}}"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "City only - 422",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 422\", function () {",
+                      "    pm.response.to.have.status(422);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/regions/area/{{region}}/contains?address={{cityOnlyAddress}}&format=text",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "regions",
+                    "area",
+                    "{{region}}",
+                    "contains"
+                  ],
+                  "query": [
+                    {
+                      "key": "address",
+                      "value": "{{cityOnlyAddress}}"
+                    },
+                    {
+                      "key": "format",
+                      "value": "text"
+                    }
+                  ]
+                },
+                "description": "Not cached, so each run costs one Geocodio lookup."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

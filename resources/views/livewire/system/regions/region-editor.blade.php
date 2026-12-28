@@ -19,7 +19,7 @@
                 <x-label for="slug" value="Script name" />
                 <x-input id="slug" type="text" class="mt-1 block w-full font-mono" wire:model.blur="slug" maxlength="64" required />
                 <p class="mt-1 text-xs text-muted">
-                    Used in the API: <span class="font-mono">/api/regions/{{ $slug ?: 'script-name' }}/contains</span>.
+                    Used in the API: <span class="font-mono">/api/regions/area/{{ $slug ?: 'script-name' }}/contains</span>.
                     Changing it breaks scripts that use the old name.
                 </p>
                 <x-input-error for="slug" class="mt-1" />
@@ -35,7 +35,7 @@
             <div>
                 <x-label for="clientNumbers" value="Client numbers (optional)" />
                 <x-input id="clientNumbers" type="text" class="mt-1 block w-full" wire:model="clientNumbers" placeholder="1001, 1002" />
-                <p class="mt-1 text-xs text-muted">For finding regions in the list. Does not limit which scripts can use it.</p>
+                <p class="mt-1 text-xs text-muted">Makes this region part of each client's service area, which scripts can check with /api/regions/client/{number}/contains. Scripts can still check this region by its script name.</p>
                 <x-input-error for="clientNumbers" class="mt-1" />
             </div>
 

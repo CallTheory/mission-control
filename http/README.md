@@ -2,6 +2,8 @@
 
 Ready-to-run requests for Mission Control's `/api` endpoints, one `.http` file per area,
 each request with a pass/fail check on its status code (and its answer, where there is one).
+The Map Regions requests also come as a [Bruno and Postman collection](#bruno-and-postman),
+for anyone without an `.http` runner.
 
 | File | Covers |
 |------|--------|
@@ -9,7 +11,7 @@ each request with a pass/fail check on its status code (and its answer, where th
 | `account.http` | `/api/me`: who a token belongs to |
 | `agents.http` | Recent caller lookup |
 | `inbound-email.http` | Forwarding an inbound email. **Its first request sends a real email** |
-| `regions.http` | Map Regions' region check (arrives with the Map Regions feature) |
+| `regions.http` | Map Regions: one region (`/api/regions/area/{slug}/contains`) and a client's group of regions (`/api/regions/client/{clientNumber}/contains`) |
 
 Not covered: the MCP endpoints (called by AI clients after their OAuth sign-in), the fax
 webhooks (signed calls from mFax and RingCentral), the inbound email view (signed links
@@ -48,9 +50,29 @@ endpoints need a particular permission on the token (the region check needs
 Values specific to your data, such as a region's script name or a client number, are
 variables at the top of each file (`@region = ...`). Edit them there.
 
+## Bruno and Postman
+
+The Map Regions requests from `regions.http`, as collections with the same tests:
+
+| Tool | Open |
+|------|------|
+| [Bruno](https://www.usebruno.com/) (free, offline) | **Open Collection** → the `http/bruno` folder |
+| [Postman](https://www.postman.com/) | **Import** both files in `http/postman` |
+
+Pick the environment (**Local** in Bruno, **Mission Control (local)** in Postman), then set
+`baseUrl`, `token` (with `regions:check`), `region` and `client`, and change the addresses
+to ones inside and outside your regions. `tokenWithoutPermission` is only for the 403
+request. Tokens are secret variables: Bruno keeps their values on your machine, outside
+the collection files, and the Postman environment ships with them blank. Don't commit a
+filled-in export.
+
+Every new address costs one Geocodio lookup; repeats come from the 90-day cache, except
+the city-only 422 request, which is never cached.
+
 ## Conventions
 
-These keep the files working in every tool above.
+These keep the `.http` files working in every tool above. (Bruno and Postman have no such
+limits, so their POST requests send real form fields.)
 
 - **Parameters go in the query string, never in a request body.** REST Client doesn't
   know the `> {% %}` check blocks and sends them as the request body. With no real body

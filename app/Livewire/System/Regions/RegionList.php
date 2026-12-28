@@ -59,7 +59,7 @@ class RegionList extends Component implements HasActions, HasSchemas, HasTable
                     ->fontFamily('mono')
                     ->searchable()
                     ->copyable()
-                    ->tooltip('Use this in /api/regions/{name}/contains'),
+                    ->tooltip('Use this in /api/regions/area/{name}/contains'),
 
                 TextColumn::make('client_numbers')
                     ->label('Clients')
