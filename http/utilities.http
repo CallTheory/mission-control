@@ -1,0 +1,229 @@
+# Text utilities (docs/api/utilities/)
+#
+# Runs in PhpStorm (built in) and in VS Code with httpyac; REST Client sends the requests
+# but skips the checks. Setup and conventions: http/README.md. In short:
+# - {{token}} comes from http/http-client.private.env.json (git-ignored).
+# - Parameters are always in the query string, URL-encoded (%20 for spaces), never a
+#   request body, so REST Client can't send the "> {% %}" check blocks as part of one.
+# - No Accept header, because IS scripts don't send one.
+#
+# These need a token only when System -> API Gateway has "Require API tokens" on; the
+# token is sent either way. Inputs and answers match the examples in the docs.
+
+### kebab-case: spells a word out letter by letter
+GET {{baseUrl}}/api/utilities/kebab-case?string=Call%20Theory
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("C-A-L-L T-H-E-O-R-Y", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("C-A-L-L T-H-E-O-R-Y") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### kebab-case by POST: same answer
+POST {{baseUrl}}/api/utilities/kebab-case?string=Call%20Theory
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("C-A-L-L T-H-E-O-R-Y", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("C-A-L-L T-H-E-O-R-Y") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### camel-case
+GET {{baseUrl}}/api/utilities/camel-case?string=hello%20world%20again
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("helloWorldAgain", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("helloWorldAgain") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### snake-case
+GET {{baseUrl}}/api/utilities/snake-case?string=hello%20world%20again
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("hello_world_again", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("hello_world_again") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### studly-case
+GET {{baseUrl}}/api/utilities/studly-case?string=hello%20world%20again
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("HelloWorldAgain", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("HelloWorldAgain") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### title-case
+GET {{baseUrl}}/api/utilities/title-case?string=the%20quick%20brown%20fox
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("The Quick Brown Fox", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("The Quick Brown Fox") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### apa-title-case: small words stay lowercase
+GET {{baseUrl}}/api/utilities/apa-title-case?string=the%20lord%20of%20the%20rings
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("The Lord of the Rings", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("The Lord of the Rings") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### transliterate: accents to plain ASCII
+GET {{baseUrl}}/api/utilities/transliterate?string=Caf%C3%A9%20cr%C3%A8me
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("Cafe creme", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("Cafe creme") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### base64-encode
+GET {{baseUrl}}/api/utilities/base64-encode?string=Hello%20World
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("SGVsbG8gV29ybGQ=", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("SGVsbG8gV29ybGQ=") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### base64-decode
+GET {{baseUrl}}/api/utilities/base64-decode?string=SGVsbG8gV29ybGQ%3D
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("Hello World", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("Hello World") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### is/json: valid JSON
+GET {{baseUrl}}/api/utilities/is/json?string=%7B%22a%22%3A1%7D
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("true", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("true") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### is/json: not JSON
+GET {{baseUrl}}/api/utilities/is/json?string=not%20json
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("false", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("false") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### is/url: a URL
+GET {{baseUrl}}/api/utilities/is/url?string=https%3A%2F%2Fexample.com%2Fpath
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("true", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("true") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### is/url: not a URL
+GET {{baseUrl}}/api/utilities/is/url?string=not%20a%20url
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("false", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("false") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### text-between: first match between start and end
+GET {{baseUrl}}/api/utilities/text-between?string=from%20A%20to%20B&start=from&end=to
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("" A "", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf(" A ") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### preg-match: pattern /[0-9]{5}/
+# The pattern is URL-encoded: a raw + in a query string arrives as a space.
+GET {{baseUrl}}/api/utilities/preg-match?string=Order%2012345%20shipped&pattern=%2F%5B0-9%5D%7B5%7D%2F
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("[\"12345\"]", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("12345") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### preg-match: no match is an empty list
+GET {{baseUrl}}/api/utilities/preg-match?string=No%20digits%20here&pattern=%2F%5B0-9%5D%7B5%7D%2F
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("[]", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(JSON.stringify(response.body).indexOf("[]") !== -1, "body " + JSON.stringify(response.body));
+    });
+%}
+
+### Missing string: 400
+GET {{baseUrl}}/api/utilities/kebab-case
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+%}
+
+### text-between without end: 400
+GET {{baseUrl}}/api/utilities/text-between?string=from%20A%20to%20B&start=from
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+%}
+
+### No token: 401 when tokens are required, otherwise 200
+GET {{baseUrl}}/api/utilities/kebab-case?string=Call%20Theory
+
+> {%
+    client.test("401 or 200, depending on the gateway setting", function () {
+        client.assert(response.status === 401 || response.status === 200, "status " + response.status);
+        client.log(response.status === 401 ? "API tokens are required" : "API tokens are not required");
+    });
+%}
