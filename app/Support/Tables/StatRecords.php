@@ -70,12 +70,15 @@ class StatRecords
      */
     private static function toArrays(array $rows): Collection
     {
-        return collect($rows)->values()->map(function ($row, int $index): array {
+        /** @var Collection<int, array<string, mixed>> $records */
+        $records = collect($rows)->values()->map(function ($row, int $index): array {
             $record = is_object($row) ? get_object_vars($row) : $row;
             $record['__key'] ??= (string) $index;
 
             return $record;
         });
+
+        return $records;
     }
 
     /**

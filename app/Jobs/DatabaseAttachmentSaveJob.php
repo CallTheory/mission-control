@@ -373,8 +373,9 @@ class DatabaseAttachmentSaveJob implements ShouldQueue
 
         // Compare the CSV header with the database columns
         $missingInDatabase = array_diff($header, $columns);
-        $extraInDatabase = array_diff($columns, $header);
-        unset($extraInDatabase['id']); // Ignore the 'id' column
+        // Ignore the 'id' column. array_diff keeps numeric keys, so filter it by
+        // value: unset($extra['id']) never matched anything.
+        $extraInDatabase = array_values(array_diff($columns, $header, ['id']));
 
         return [
             'success' => empty($missingInDatabase) && empty($extraInDatabase),
