@@ -28,7 +28,7 @@
         "laravel/telescope": "^5.7.0",
         "laravel/tinker": "^2.10.1",
         "league/csv": "^9.23.0",
-        "livewire/livewire": "^4.4",
+        "livewire/livewire": "^4.4.14",
         "notifius/php-wctp": "dev-main",
         "onelogin/php-saml": "^4.2.0",
         "open-telemetry/api": "^1.4",
