@@ -15,7 +15,9 @@ use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskStarting;
+use Illuminate\Contracts\Http\Kernel as HttpKernelContract;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Foundation\Http\Kernel as HttpKernel;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
@@ -73,6 +75,8 @@ class TracingServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->keepTraceRequestsFirst();
+
         if (! ObservabilityConfig::tracingEnabled()) {
             return;
         }
@@ -82,6 +86,38 @@ class TracingServiceProvider extends ServiceProvider
         $this->registerConsoleHooks();
         $this->registerDatabaseHooks();
         $this->registerHttpClientHooks();
+    }
+
+    /**
+     * TraceRequests must wrap every other global middleware (TrustProxies,
+     * maintenance mode and the rest) to time and catch the whole request.
+     *
+     * Packages can prepend global middleware of their own when the HTTP kernel is
+     * resolved: Filament notifications 5.12 prepends PublishNotifications. And
+     * Kernel::prependMiddleware() never moves a middleware that is already listed.
+     * So once every provider has booted, move TraceRequests back to the front.
+     * The hook stays registered, so a kernel resolved later gets the same order.
+     */
+    private function keepTraceRequestsFirst(): void
+    {
+        $this->app->booted(function (): void {
+            $this->callAfterResolving(HttpKernelContract::class, static function (HttpKernelContract $kernel): void {
+                if (! $kernel instanceof HttpKernel) {
+                    return;
+                }
+
+                $middleware = $kernel->getGlobalMiddleware();
+
+                if (($middleware[0] ?? null) === TraceRequests::class || ! in_array(TraceRequests::class, $middleware, true)) {
+                    return;
+                }
+
+                $kernel->setGlobalMiddleware([
+                    TraceRequests::class,
+                    ...array_values(array_filter($middleware, static fn (string $class): bool => $class !== TraceRequests::class)),
+                ]);
+            });
+        });
     }
 
     private function tracing(): Tracing
